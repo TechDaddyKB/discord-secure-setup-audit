@@ -60,7 +60,8 @@ function App() {
     [tab, go] = useState("Guided"),
     [msg, say] = useState(""),
     [saved, save] = useState(""),
-    [secure, protect] = useState(false),
+    [secure, protect] = useState<boolean>(),
+    [projects, list] = useState<{ id: string; updated: number }[]>([]),
     [last, recent] = useState(""),
     [slot, id] = useState<string>(crypto.randomUUID()),
     [pass, key] = useState(""),
@@ -136,6 +137,11 @@ function App() {
     );
     return () => clearTimeout(timer);
   }, [p, slot, pass, secure, retain]);
+  useEffect(() => {
+    if (!p) api.call("projects").then(list);
+  }, [p]);
+  if (secure === undefined)
+    return <main role="status">Checking secure storage…</main>;
   function start(x: Project) {
     set(x);
     pick([]);
@@ -181,12 +187,14 @@ function App() {
         {secure
           ? "Your operating system protects local saves. Add a passphrase for extra protection."
           : "Secure system storage unavailable. Enter a local passphrase to save."}{" "}
-        Keep your passphrase safe. Lost passwords cannot be reset.
+        Set the local password before starting a project. Keep your passphrase
+        safe. Lost passwords cannot be reset.
       </p>
       <label>
         Local passphrase{" "}
         <input
           type="password"
+          disabled={!!p}
           value={pass}
           onChange={(e) => key(e.target.value)}
         />
@@ -202,6 +210,30 @@ function App() {
         >
           Resume last project
         </button>
+      )}
+      {!p && projects.length > 0 && (
+        <details>
+          <summary>All local projects</summary>
+          <p>
+            Names stay encrypted. Select a save by date after entering its
+            passphrase, if any.
+          </p>
+          {projects.map((item) => (
+            <p key={item.id}>
+              <button
+                onClick={() =>
+                  run(async () => {
+                    start(await api.call("resume", pass, item.id));
+                    id(item.id);
+                  })
+                }
+              >
+                Open {new Date(item.updated).toLocaleString()} ·{" "}
+                {item.id.slice(0, 8)}
+              </button>
+            </p>
+          ))}
+        </details>
       )}
       {tick(
         "Keep sampled member role combinations in encrypted saves and exports",

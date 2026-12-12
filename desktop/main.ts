@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   existsSync,
+  readdirSync,
   writeFileSync,
   renameSync,
   readFileSync,
@@ -87,6 +88,17 @@ ipcMain.handle("task", async (event, action, ...args) => {
     clipboard.writeText(z.string().max(2000).parse(a));
     return;
   }
+  if (action === "projects")
+    return readdirSync(folder)
+      .filter(
+        (name) =>
+          name.endsWith(".vault") && slot.safeParse(name.slice(0, -6)).success,
+      )
+      .map((name) => ({
+        id: name.slice(0, -6),
+        updated: statSync(join(folder, name)).mtimeMs,
+      }))
+      .sort((a, b) => b.updated - a.updated);
   if (action === "status")
     return {
       secure: !!storage(),

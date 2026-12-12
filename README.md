@@ -16,7 +16,7 @@ npm start
 
 Choose **Explore a sample audit**. In the visual editor find old-reports, move it to Community and open Compare. Notice who would gain access to older messages. Restore the starting layout. See the [practice guide](docs/index.html).
 
-The desktop app stores encrypted drafts under the Electron user data directory. Only the most recent local slot is listed. Export before starting another project. Use a separate password for portable files. Recovery keys are pending. Never put secrets in messages or notes.
+The desktop app stores encrypted drafts under the Electron user data directory. Open All local projects to select a save by date. Names remain encrypted. Use a separate password for portable files. Recovery keys are pending. Never put secrets in messages or notes.
 
 ## Development
 
