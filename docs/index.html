@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Discord Secure Setup &amp; Audit · Tech Daddy Digital</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <img src="tdd-head.png" alt="" width="42" /><strong
+        >Tech Daddy Digital</strong
+      ><a href="https://techdaddydigital.com/discord-tools/">Discord Tools</a>
+    </header>
+    <main>
+      <img src="secure-setup.svg" width="70" alt="" />
+      <h1>Discord Secure Setup &amp; Audit</h1>
+      <b>Coming Soon · Practice guide</b>
+      <p>
+        There is no download yet. Here’s a way to think through permissions
+        before you make changes.
+      </p>
+      <section>
+        <h2>Who can open the door?</h2>
+        <p>
+          A role is a set of keys. A category is a hallway. A synced channel
+          uses the hallway’s rules. Change the hallway once and all its synced
+          rooms follow along.
+        </p>
+        <p>
+          Someone can have more than one key. A role that allows entry can win
+          over another role that blocks it. Personal rules can change the result
+          again. Administrators can enter private rooms.
+        </p>
+        <a href="https://docs.discord.com/developers/topics/permissions"
+          >How Discord combines permissions</a
+        >
+      </section>
+      <section>
+        <h2>Try a move in the sample</h2>
+        <ol>
+          <li>
+            Choose <strong>Explore a sample audit</strong>. You should see
+            Lantern Club. No bot is needed.
+          </li>
+          <li>
+            Open <strong>Visual editor</strong>. Select Member. Look for
+            #old-reports. It should be hidden.
+          </li>
+          <li>
+            Choose Community under Move and sync. This replaces the sample’s
+            separate rules.
+          </li>
+          <li>
+            Open <strong>Compare</strong>. A Member could now read old reports.
+            Create a new empty room when people should only see future
+            conversations.
+          </li>
+          <li>
+            Choose <strong>Restore starting layout</strong>. Return to the
+            editor and check the old room is hidden.
+          </li>
+        </ol>
+        <p class="warn">
+          If you see a real server name, return to Projects and open the sample
+          first. Never share a bot token or a private verification code.
+        </p>
+      </section>
+      <section>
+        <h2>Choose an entrance</h2>
+        <p>
+          Start with
+          <a
+            href="https://support.discord.com/hc/en-us/articles/1500000466882-Rules-Screening-FAQ"
+            >Rules Screening</a
+          >
+          for agreement. Granting a Member role is a separate step. If
+          verification is down, keep private rooms closed and let staff approve
+          people individually.
+        </p>
+        <p>
+          <a
+            href="https://support.discord.com/hc/en-us/articles/11074987197975-Community-Onboarding-FAQ"
+            >Community Onboarding</a
+          >
+          lets people choose interests. Standard mode needs seven default rooms
+          including five where everyone can see and chat. Use a welcome area.
+          Never open old private conversations to reach the count. Check
+          advanced requirements in Discord.
+        </p>
+      </section>
+      <details>
+        <summary>Which bots should I use?</summary>
+        <p>
+          Check Discord’s built-in settings first, then tools you already trust.
+          Test with an ordinary member and keep self-selected roles away from
+          staff access. Check a new ticket as two different members. Only its
+          intended participants and authorized staff should see it.
+        </p>
+        <p>
+          Pending evaluation only. Dyno, Carl-bot, MEE6, ProBot, Captcha.bot,
+          Double Counter, Wick, Ticket Tool, Iris, Garita, YAGPDB, Sapphire,
+          Statbot, ServerStats and Disboard. We have not verified these services
+          for this app.
+        </p>
+      </details>
+      <p>
+        Independent community project by Tech Daddy Digital. Unaffiliated with
+        Discord.
+      </p>
+    </main>
+  </body>
+</html>

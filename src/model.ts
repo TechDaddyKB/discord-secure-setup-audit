@@ -1,0 +1,270 @@
+import { z } from "zod";
+const id = z.string().regex(/^[a-zA-Z0-9_-]{1,40}$/);
+const name = z.string().min(1).max(150);
+const bits = z.string().regex(/^\d{1,20}$/);
+export const rule = z.object({
+  id,
+  type: z.union([z.literal(0), z.literal(1)]),
+  allow: bits,
+  deny: bits,
+});
+export const role = z.object({
+  id,
+  name,
+  permissions: bits,
+  position: z.number(),
+  managed: z.boolean(),
+  purpose: z.array(name).default([]),
+});
+const room = z.object({
+  id,
+  name,
+  type: z.number(),
+  parent_id: id.nullable(),
+  permission_overwrites: z.array(rule),
+  policy: z.enum(["ordinary", "entry", "bot"]).default("ordinary"),
+});
+export const server = z.object({
+  id,
+  name,
+  roles: z.array(role),
+  rooms: z.array(room),
+  onboarding: z.boolean(),
+  advanced: z.boolean().default(false),
+  defaults: z.array(id).default([]),
+  members: z
+    .array(z.object({ roles: z.array(id), bot: z.boolean() }))
+    .optional(),
+  coverage: z.string().default("Fictional example"),
+  security: z.array(z.string()).default([]),
+});
+export type Server = z.infer<typeof server>;
+export type Room = Server["rooms"][number];
+export type Rule = z.infer<typeof rule>;
+export const project = z
+  .object({
+    version: z.literal(1),
+    base: server,
+    draft: server,
+    notes: z.string().max(100000),
+    mode: z.enum(["Setup", "Review", "Check Only"]),
+    membership: name,
+    migration: name,
+    fallback: name,
+    profile: name,
+    messages: z.array(z.string().max(2000)),
+    comments: z.string().max(100000),
+  })
+  .refine(
+    (p) =>
+      p.base.id === p.draft.id &&
+      [p.base, p.draft].every(
+        (s) =>
+          s.roles.some((r) => r.id === s.id) &&
+          new Set(s.roles.map((r) => r.id)).size === s.roles.length &&
+          new Set(s.rooms.map((r) => r.id)).size === s.rooms.length &&
+          s.rooms.filter((r) => r.policy === "entry").length <= 1 &&
+          s.rooms.every((r) => r.policy === "ordinary" || r.type === 4),
+      ),
+  );
+export type Project = z.infer<typeof project>;
+export const view = 1024n,
+  send = 2048n,
+  history = 65536n,
+  admin = 8n,
+  external = 1n << 50n;
+export const dangers: [bigint, string, string][] = [
+  [
+    admin,
+    "Administrator",
+    "Bypasses private room rules. Reserve this for trusted administration.",
+  ],
+  [
+    1n << 28n,
+    "Manage Roles",
+    "Can change lower roles. Check who can assign them.",
+  ],
+  [
+    32n,
+    "Manage Server",
+    "Can change server settings and add apps. Limit to trusted staff.",
+  ],
+  [16n, "Manage Channels", "Can remove rooms. Keep this with room managers."],
+  [
+    1n << 29n,
+    "Manage Webhooks",
+    "Webhooks can post as a trusted-looking sender. Remove unused integrations.",
+  ],
+  [
+    1n << 17n,
+    "Mention everyone",
+    "Mass pings can disrupt the whole community. Restrict announcements.",
+  ],
+  [
+    external,
+    "Use External Apps",
+    "Personal apps can post public replies. Limit public posting to trusted roles.",
+  ],
+  [6n, "Kick or ban members", "Only trained moderators should remove people."],
+];
+export function access(s: Server, c: Room, roles: string[], member?: string) {
+  const ids = new Set([s.id, ...roles]);
+  let p = s.roles.reduce(
+    (v, r) => (ids.has(r.id) ? v | BigInt(r.permissions) : v),
+    0n,
+  );
+  if (p & admin) return -1n;
+  const rows = c.permission_overwrites;
+  for (const group of [
+    rows.filter((x) => !x.type && x.id === s.id),
+    rows.filter((x) => !x.type && x.id !== s.id && ids.has(x.id)),
+    rows.filter((x) => x.type === 1 && x.id === member),
+  ]) {
+    let a = 0n,
+      d = 0n;
+    for (const x of group) {
+      a |= BigInt(x.allow);
+      d |= BigInt(x.deny);
+    }
+    p = (p & ~d) | a;
+  }
+  return p & view ? p : 0n;
+}
+export function rules(c: Room) {
+  return c.permission_overwrites
+    .map((x) => [x.type, x.id, x.allow, x.deny].join(":"))
+    .sort()
+    .join("|");
+}
+export function follows(s: Server, c: Room) {
+  return s.rooms.find((x) => x.type === 4 && x.id === c.parent_id);
+}
+export function changeRule(c: Room, id: string, mask: bigint, choice: string) {
+  const old = c.permission_overwrites.find((x) => x.id === id && !x.type);
+  const allow =
+    (BigInt(old?.allow ?? 0) & ~mask) | (choice === "Allow" ? mask : 0n);
+  const deny =
+    (BigInt(old?.deny ?? 0) & ~mask) | (choice === "Deny" ? mask : 0n);
+  c.permission_overwrites = c.permission_overwrites.filter((x) => x !== old);
+  if (allow || deny)
+    c.permission_overwrites.push({
+      type: 0,
+      id,
+      allow: String(allow),
+      deny: String(deny),
+    });
+}
+export function sync(s: Server, c: Room, cat: Room) {
+  if (
+    cat.type !== 4 ||
+    c.type === 4 ||
+    cat.policy !== "ordinary" ||
+    follows(s, c)?.policy === "bot"
+  )
+    throw Error("Review exceptions individually");
+  c.parent_id = cat.id;
+  c.permission_overwrites = structuredClone(cat.permission_overwrites);
+}
+export function audit(s: Server) {
+  const issues = [...s.security];
+  for (const r of s.roles)
+    for (const [mask, label, why] of dangers)
+      if (BigInt(r.permissions) & mask)
+        issues.push(r.name + " · " + label + ". " + why);
+  for (const c of s.rooms) {
+    const cat = follows(s, c);
+    if (c.type !== 4) {
+      if (!cat)
+        issues.push(
+          "#" + c.name + " has no category. Choose a home before syncing.",
+        );
+      else if (rules(c) !== rules(cat))
+        issues.push(
+          "#" +
+            c.name +
+            (cat.policy === "bot"
+              ? " · Check the resident bot and test a new room."
+              : cat.policy === "entry" && s.onboarding
+                ? " · Review this onboarding exception."
+                : " · Different rules from " +
+                  cat.name +
+                  ". Review before syncing."),
+        );
+    }
+    if (c.permission_overwrites.some((x) => x.type))
+      issues.push(
+        c.name + " · Individual rules need review before moving anyone.",
+      );
+    for (const x of c.permission_overwrites)
+      for (const [mask, label, why] of dangers)
+        if (mask !== admin && mask & BigInt(x.allow))
+          issues.push(
+            c.name +
+              " · " +
+              label +
+              " explicitly allowed for " +
+              (s.roles.find((r) => r.id === x.id)?.name ?? "a member") +
+              ". " +
+              why,
+          );
+  }
+  if (s.onboarding) {
+    const defaults = s.rooms.filter(
+      (c) => s.defaults.includes(c.id) && c.type === 0,
+    );
+    const writable = defaults.filter(
+      (c) => (access(s, c, []) & (view | send)) === (view | send),
+    );
+    if (s.advanced)
+      issues.push(
+        "Advanced onboarding uses questions too. Confirm the requirements in Discord.",
+      );
+    else if (defaults.length < 7 || writable.length < 5)
+      issues.push(
+        "Review standard onboarding in Discord. Found " +
+          defaults.length +
+          " default text rooms and " +
+          writable.length +
+          " where everyone can chat. Aim for seven and five. Never open a private room to meet this count.",
+      );
+  }
+  return issues;
+}
+export function compare(base: Server, draft: Server) {
+  const lines: string[] = [];
+  for (const c of draft.rooms) {
+    const old = base.rooms.find((x) => x.id === c.id);
+    if (!old) {
+      lines.push("New · " + c.name);
+      continue;
+    }
+    if (old.parent_id !== c.parent_id || rules(old) !== rules(c))
+      lines.push(
+        c.name +
+          " → " +
+          (follows(draft, c)?.name ?? "category") +
+          " · review access",
+      );
+    for (const r of draft.roles) {
+      const before = access(base, old, [r.id]),
+        after = access(draft, c, [r.id]);
+      if (after & history && !(before & history))
+        lines.push(
+          "History risk · " +
+            r.name +
+            " could read older messages in " +
+            c.name +
+            ". Create a fresh channel instead.",
+        );
+      if ((before & view) !== (after & view))
+        lines.push(r.name + (after & view ? " gains " : " loses ") + c.name);
+      if ((before & send) !== (after & send))
+        lines.push(
+          r.name +
+            (after & send ? " can now post in " : " can no longer post in ") +
+            c.name,
+        );
+    }
+  }
+  return lines;
+}

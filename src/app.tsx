@@ -1,0 +1,1073 @@
+import { profiles, share, assess } from "./review";
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  access,
+  audit,
+  compare,
+  changeRule,
+  view,
+  send,
+  history,
+  sync,
+  follows,
+  rules,
+  external,
+  type Project,
+  type Server,
+} from "./model";
+import { generate, memberships, templates } from "./templates";
+declare global {
+  interface Window {
+    desktop: {
+      call: (action: string, ...args: any[]) => Promise<any>;
+      notice: (fn: (msg: string) => void) => void;
+    };
+  }
+}
+const api = window.desktop;
+function choose(
+  label: string,
+  value: string,
+  opts: string[],
+  fn: (v: string) => void,
+) {
+  return (
+    <label>
+      {label}{" "}
+      <select value={value} onChange={(e) => fn(e.target.value)}>
+        {opts.map((x) => (
+          <option key={x}>{x}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function tick(label: string, v: boolean, fn: (v: boolean) => void) {
+  return (
+    <label>
+      <input
+        type="checkbox"
+        checked={v}
+        onChange={(e) => fn(e.target.checked)}
+      />{" "}
+      {label}
+    </label>
+  );
+}
+function App() {
+  const [p, set] = useState<Project>(),
+    [tab, go] = useState("Guided"),
+    [msg, say] = useState(""),
+    [saved, save] = useState(""),
+    [secure, protect] = useState(false),
+    [last, recent] = useState(""),
+    [slot, id] = useState<string>(crypto.randomUUID()),
+    [pass, key] = useState(""),
+    [portable, password] = useState(""),
+    [retain, keep] = useState(false);
+  const [name, title] = useState("My community"),
+    [features, featuresSet] = useState(["General Community"]),
+    [membership, join] = useState("Verified"),
+    [onboarding, onboard] = useState(false);
+  const [token, secret] = useState(""),
+    [guild, target] = useState(""),
+    [code, verify] = useState(""),
+    [connected, connect] = useState(false),
+    [deep, depth] = useState(false),
+    [live, stay] = useState(false),
+    [timeout, minutes] = useState(15),
+    [remember, persist] = useState(false),
+    [check, only] = useState(true),
+    [consent, agree] = useState(false);
+  const [profile, profileSet] = useState(profiles[0]),
+    [names, showNames] = useState(true),
+    [rooms, showRooms] = useState(false),
+    [counts, showCounts] = useState(false);
+  const [roles, pick] = useState<string[]>([]),
+    [busy, wait] = useState(false);
+  async function run(fn: () => Promise<void>) {
+    wait(true);
+    say("Working…");
+    try {
+      await fn();
+    } catch (e) {
+      say(String(e).replace(/^.*Error: /, ""));
+    } finally {
+      wait(false);
+    }
+  }
+  useEffect(() => {
+    api.call("status").then((x) => {
+      protect(x.secure);
+      minutes(x.minutes);
+      recent(x.last);
+    });
+    api.notice((m) => {
+      say(m);
+      connect(false);
+      verify("");
+    });
+    const active = () => api.call("activity");
+    window.addEventListener("pointerdown", active);
+    window.addEventListener("keydown", active);
+    return () => {
+      window.removeEventListener("pointerdown", active);
+      window.removeEventListener("keydown", active);
+    };
+  }, []);
+  useEffect(() => {
+    if (!p) return;
+    if ((!secure && !pass) || (pass && pass.length < 12)) {
+      save("Unsaved · set a passphrase of at least 12 characters.");
+      return;
+    }
+    save("Saving…");
+    const timer = setTimeout(
+      () =>
+        api
+          .call("save", p, pass, slot, retain)
+          .then(() => {
+            recent(slot);
+            save("Saved locally · encrypted");
+          })
+          .catch(() => save("Save failed. Export a backup before closing.")),
+      350,
+    );
+    return () => clearTimeout(timer);
+  }, [p, slot, pass, secure, retain]);
+  function start(x: Project) {
+    set(x);
+    pick([]);
+    id(crypto.randomUUID());
+    go("Guided");
+    say("");
+  }
+  function edit(fn: (x: Project) => void) {
+    if (!p) return;
+    const x = structuredClone(p);
+    fn(x);
+    set(x);
+  }
+  function toggle(v: string[], k: string) {
+    return v.includes(k) ? v.filter((x) => x !== k) : [...v, k];
+  }
+  const s = p?.draft,
+    locked = p?.mode === "Check Only";
+  const status = (
+    <>
+      <div role="status">{msg}</div>
+      {p && <small>{saved}</small>}
+    </>
+  );
+  const session = connected && (
+    <button
+      disabled={busy}
+      onClick={() =>
+        run(async () => {
+          say(await api.call("leave"));
+          connect(false);
+          verify("");
+        })
+      }
+    >
+      End visit &amp; remove bot
+    </button>
+  );
+  const files = (
+    <details open={!secure || tab === "Project"}>
+      <summary>Encrypted projects &amp; backups</summary>
+      <p>
+        {secure
+          ? "Your operating system protects local saves. Add a passphrase for extra protection."
+          : "Secure system storage unavailable. Enter a local passphrase to save."}{" "}
+        Keep your passphrase safe. Lost passwords cannot be reset.
+      </p>
+      <label>
+        Local passphrase{" "}
+        <input
+          type="password"
+          value={pass}
+          onChange={(e) => key(e.target.value)}
+        />
+      </label>
+      {!p && last && (
+        <button
+          onClick={() =>
+            run(async () => {
+              start(await api.call("resume", pass, last));
+              id(last);
+            })
+          }
+        >
+          Resume last project
+        </button>
+      )}
+      {tick(
+        "Keep sampled member role combinations in encrypted saves and exports",
+        retain,
+        keep,
+      )}
+      <label>
+        Portable file password{" "}
+        <input
+          type="password"
+          value={portable}
+          onChange={(e) => password(e.target.value)}
+        />
+      </label>
+      {!p ? (
+        <button
+          disabled={portable.length < 12}
+          onClick={() =>
+            run(async () => {
+              const x = await api.call("import", portable);
+              if (x) start(x);
+              else say("Import canceled.");
+            })
+          }
+        >
+          Open encrypted file
+        </button>
+      ) : (
+        <button
+          disabled={portable.length < 12}
+          onClick={() =>
+            run(async () =>
+              say(
+                (await api.call("export", p, portable, slot, retain))
+                  ? "Encrypted backup exported."
+                  : "Export canceled.",
+              ),
+            )
+          }
+        >
+          Export encrypted backup
+        </button>
+      )}
+      {p && (
+        <details>
+          <summary>Share a sanitized plan</summary>
+          {choose("Who will review it?", profile, profiles, (x) => {
+            profileSet(x);
+            showNames(x !== "Anonymous Review");
+            showRooms(x === "Trusted Staff");
+            showCounts(x === "Trusted Staff");
+          })}
+          {tick("Include role and category names", names, showNames)}
+          {tick("Include server and room names", rooms, showRooms)}
+          {tick("Include total sampled member count", counts, showCounts)}
+          <p>
+            Review the exact contents. A distinctive layout may identify your
+            community. IDs are replaced and notes, messages and member records
+            are excluded.
+          </p>
+          <textarea
+            readOnly
+            aria-label="Share preview"
+            value={JSON.stringify(share(p, names, rooms, counts), null, 2)}
+          />
+          <button
+            disabled={portable.length < 12}
+            onClick={() =>
+              run(async () =>
+                say(
+                  (await api.call(
+                    "export",
+                    share(p, names, rooms, counts),
+                    portable,
+                    slot,
+                    false,
+                  ))
+                    ? "Review exported."
+                    : "Export canceled.",
+                ),
+              )
+            }
+          >
+            Save review
+          </button>
+        </details>
+      )}
+      <p>
+        Use at least 12 characters. Exports contain server and role names,
+        permission IDs, notes and messages. Never include secrets.
+      </p>
+    </details>
+  );
+  return (
+    <>
+      <header>
+        <img src="tdd-head.png" width="42" alt="Tech Daddy Digital" />
+        <strong>Discord Secure Setup &amp; Audit</strong>
+        <small>Development build · No server edits</small>
+        {session}
+      </header>
+      <main>
+        {!p || !s ? (
+          <>
+            <img src="secure-setup.svg" width="68" alt="" />
+            <h1>Who can see your channels?</h1>
+            <p>
+              Plan a new server or find permission surprises in one you own. Try
+              the example first. It stays on this computer.
+            </p>
+            <button
+              className="primary"
+              onClick={() =>
+                start(
+                  generate(
+                    "Lantern Club",
+                    ["Gaming Community"],
+                    "Verified",
+                    false,
+                    true,
+                  ),
+                )
+              }
+            >
+              Explore a sample audit
+            </button>
+            {status}
+            {files}
+            <div className="grid">
+              <section>
+                <b>01 / Start fresh</b>
+                <h2>Plan a server</h2>
+                <label>
+                  Server name{" "}
+                  <input
+                    maxLength={100}
+                    value={name}
+                    onChange={(e) => title(e.target.value)}
+                  />
+                </label>
+                {choose(
+                  "Starting template",
+                  features[0],
+                  Object.keys(templates),
+                  (x) => featuresSet([x]),
+                )}
+                <details>
+                  <summary>Combine activities</summary>
+                  {Object.keys(templates)
+                    .filter((x) => x !== features[0])
+                    .map((x) => (
+                      <div key={x}>
+                        {tick(x, features.includes(x), () =>
+                          featuresSet(toggle(features, x)),
+                        )}
+                      </div>
+                    ))}
+                  <p>
+                    Shared rooms appear once. Review the combined list before
+                    using it.
+                  </p>
+                </details>
+                {choose("Who can join?", membership, memberships, join)}
+                <p>
+                  Open lets everyone participate. Choose Verified for a bot
+                  check, Private for staff approval, or Hybrid for a public
+                  lobby and protected rooms.
+                </p>
+                {tick("Use Community Onboarding", onboarding, onboard)}
+                <p>
+                  New members choose interests and channels. Standard setup
+                  needs seven default channels, five open for chat.{" "}
+                  {onboarding
+                    ? "This makes the welcome area public even for private communities. Review it carefully."
+                    : "Leave off to keep new arrivals quiet."}
+                </p>
+                <button
+                  className="primary"
+                  disabled={!name.trim()}
+                  onClick={() =>
+                    start(generate(name, features, membership, onboarding))
+                  }
+                >
+                  Build my draft
+                </button>
+              </section>
+              <section>
+                <b>02 / Existing server</b>
+                <h2>Check permissions</h2>
+                <p className="warn">
+                  Internal testing only. Administrator can see private rooms and
+                  change the whole server, even in Check Only. Use a dedicated
+                  bot you created, in one practice server only.
+                </p>
+                <details>
+                  <summary>How to prepare your bot</summary>
+                  <ol>
+                    <li>
+                      Open the Discord Developer Portal. Create an application
+                      and go to Bot. Keep its token private.
+                    </li>
+                    <li>
+                      Under Installation, select Guild Install, bot and
+                      Administrator. Use the install link for your server.
+                    </li>
+                    <li>
+                      Move its role above all others in Server Settings → Roles.
+                      Turn on Developer Mode in your user settings and copy the
+                      server ID.
+                    </li>
+                    <li>
+                      After the visit, confirm the bot is gone from Members.
+                      Remove it manually if necessary.
+                    </li>
+                  </ol>
+                </details>
+                {!connected ? (
+                  <>
+                    <label>
+                      Server ID{" "}
+                      <input
+                        value={guild}
+                        onChange={(e) => target(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Bot token{" "}
+                      <input
+                        autoComplete="off"
+                        type="password"
+                        value={token}
+                        onChange={(e) => secret(e.target.value)}
+                      />
+                    </label>
+                    {tick("Check Only · lock the draft", check, only)}
+                    {tick(
+                      "Deep audit · enable Server Members Intent first",
+                      deep,
+                      depth,
+                    )}
+                    {tick(
+                      "Stay connected after scanning (offline recommended)",
+                      live,
+                      stay,
+                    )}
+                    <label>
+                      Idle minutes (0 disables cleanup){" "}
+                      <input
+                        type="number"
+                        min="0"
+                        max="1440"
+                        value={timeout}
+                        onChange={(e) => minutes(Number(e.target.value))}
+                      />
+                    </label>
+                    {tick("Remember this timeout", remember, persist)}
+                    {tick(
+                      "I own this server and understand the Administrator risk and owner DM.",
+                      consent,
+                      agree,
+                    )}
+                    <button
+                      disabled={busy || !consent || !token || !guild}
+                      onClick={() =>
+                        run(async () => {
+                          secret("");
+                          say(
+                            await api.call(
+                              "connect",
+                              token,
+                              guild,
+                              timeout,
+                              remember,
+                            ),
+                          );
+                          connect(true);
+                        })
+                      }
+                    >
+                      Send owner code
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <label>
+                      Private owner code{" "}
+                      <input
+                        value={code}
+                        onChange={(e) => verify(e.target.value)}
+                      />
+                    </label>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          try {
+                            const { server, result } = await api.call(
+                              "scan",
+                              code,
+                              deep,
+                              live,
+                            );
+                            start({
+                              ...generate(
+                                server.name,
+                                [],
+                                "Verified",
+                                server.onboarding,
+                              ),
+                              mode: check ? "Check Only" : "Review",
+                              base: server,
+                              draft: structuredClone(server),
+                            });
+                            connect(live);
+                            say(result);
+                          } catch (e) {
+                            connect(false);
+                            throw e;
+                          } finally {
+                            verify("");
+                          }
+                        })
+                      }
+                    >
+                      Scan permissions
+                    </button>
+                  </>
+                )}
+              </section>
+            </div>
+          </>
+        ) : (
+          <>
+            <button
+              disabled={connected || saved.startsWith("Saving")}
+              onClick={() => {
+                if (
+                  saved.startsWith("Saved") ||
+                  confirm("Leave without saving?")
+                ) {
+                  set(undefined);
+                  keep(false);
+                  password("");
+                  key("");
+                  say("");
+                }
+              }}
+            >
+              ← Projects
+            </button>
+            <h1>{s.name}</h1>
+            <b>{p.mode}</b> · {s.coverage}
+            <p>
+              {s.roles.length} roles ·{" "}
+              {s.rooms.filter((r) => r.type === 4).length} categories ·{" "}
+              {s.rooms.filter((r) => r.type !== 4).length} rooms
+            </p>
+            {status}
+            <nav>
+              {[
+                "Guided",
+                "Visual editor",
+                "Compare",
+                "Membership",
+                "Messages",
+                "Project",
+              ].map((x) => (
+                <button key={x} aria-pressed={x === tab} onClick={() => go(x)}>
+                  {x}
+                </button>
+              ))}
+            </nav>
+            {tab === "Guided" && (
+              <>
+                <section>
+                  <h2>1. Start with roles</h2>
+                  <p>
+                    A role is a set of keys. People can hold several. A category
+                    sets rules for its rooms. A synced room follows changes to
+                    those rules. Administrator bypasses private room locks.
+                  </p>
+                  <h2>2. Review these findings</h2>
+                  <p>
+                    These checks are suggestions. A role is only as safe as the
+                    people and bots who can hand it out.
+                  </p>
+                  {audit(s).map((x, i) => (
+                    <article key={i}>{x}</article>
+                  ))}
+                  <button
+                    className="primary"
+                    onClick={() => go("Visual editor")}
+                  >
+                    Review rooms and roles →
+                  </button>
+                </section>
+                <section>
+                  <h2>AutoMod</h2>
+                  {choose(
+                    "Suggested enforcement",
+                    p.profile,
+                    ["Relaxed", "Balanced", "Strict"],
+                    (v) => edit((x) => (x.profile = v)),
+                  )}
+                  <p>
+                    {
+                      {
+                        Relaxed: "Send alerts to staff for review.",
+                        Balanced:
+                          "Block clear spam and alert staff. Review false positives.",
+                        Strict:
+                          "Add mention limits and stronger keyword filters. Test legitimate links and exemptions first.",
+                      }[p.profile]
+                    }{" "}
+                    Review existing rules in Server Settings → AutoMod before
+                    adding a new one.
+                  </p>
+                </section>
+              </>
+            )}
+            {tab === "Visual editor" && (
+              <Editor
+                s={s}
+                locked={locked}
+                edit={edit}
+                roles={roles}
+                pick={pick}
+              />
+            )}
+            {tab === "Compare" && (
+              <section>
+                <h2>Before and after</h2>
+                <p>
+                  Single-role estimates. Check combinations and individual
+                  overrides separately. Create a fresh room if the move exposes
+                  old conversations.
+                </p>
+                {compare(p.base, s).map((x, i) => (
+                  <article key={i}>{x}</article>
+                ))}
+                <p>Nothing has been applied to Discord.</p>
+                {assess(p.base, s, p.base).map((x) => (
+                  <p key={x.id}>
+                    {x.name} · {x.result}
+                  </p>
+                ))}
+                {!locked && (
+                  <button
+                    onClick={() => {
+                      if (confirm("Discard all room and permission edits?"))
+                        edit((x) => (x.draft = structuredClone(x.base)));
+                    }}
+                  >
+                    Restore starting layout
+                  </button>
+                )}
+              </section>
+            )}
+            {tab === "Membership" && (
+              <section>
+                <h2>How members get access</h2>
+                <p>
+                  Rules Screening limits participation. It does not grant
+                  Member. Start with Discord’s own tools, then check your
+                  existing bot. Give a verification bot only the roles it needs,
+                  below staff.
+                </p>
+                {choose("Membership plan", p.membership, memberships, (v) =>
+                  edit((x) => (x.membership = v)),
+                )}
+                {choose(
+                  "Existing members",
+                  p.migration,
+                  [
+                    "Keep current access",
+                    "Verify everyone",
+                    "Phase in · return visit",
+                    "Phase in · resident bot",
+                    "Verify selected groups",
+                  ],
+                  (v) => edit((x) => (x.migration = v)),
+                )}
+                {choose(
+                  "If verification fails",
+                  p.fallback,
+                  [
+                    "Manual staff approval",
+                    "Ticket service",
+                    "External contact",
+                    "Wait for recovery",
+                  ],
+                  (v) => edit((x) => (x.fallback = v)),
+                )}
+                <p>
+                  These choices are notes for your plan. Keep restricted rooms
+                  closed during outages. For a phased change, return and review
+                  unverified members before removing access. A date alone does
+                  nothing.
+                </p>
+                <p>
+                  Use a harmless alert-only room to investigate suspected
+                  automation. Never automatically punish a person for visiting
+                  it.
+                </p>
+              </section>
+            )}
+            {tab === "Messages" && (
+              <section>
+                <h2>Draft your channel messages</h2>
+                <p>
+                  Check the names before copying. Posting yourself lets you edit
+                  the message later.
+                </p>
+                {p.messages.map((m, i) => (
+                  <article key={i}>
+                    <label>
+                      {["Welcome", "Rules", "Verification", "Help"][i]}
+                      <textarea
+                        maxLength={2000}
+                        value={m}
+                        onChange={(e) =>
+                          edit((x) => (x.messages[i] = e.target.value))
+                        }
+                      />
+                    </label>
+                    <button
+                      onClick={() =>
+                        run(async () => {
+                          await api.call("copy", m);
+                          say("Copied.");
+                        })
+                      }
+                    >
+                      Copy message
+                    </button>
+                  </article>
+                ))}
+              </section>
+            )}
+            {tab === "Project" && (
+              <>
+                {files}
+                <section>
+                  <label>
+                    Owner notes
+                    <textarea
+                      value={p.notes}
+                      onChange={(e) => edit((x) => (x.notes = e.target.value))}
+                    />
+                  </label>
+                  <label>
+                    Review comments
+                    <textarea
+                      value={p.comments}
+                      onChange={(e) =>
+                        edit((x) => (x.comments = e.target.value))
+                      }
+                    />
+                  </label>
+                </section>
+              </>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+type Props = {
+  s: Server;
+  locked: boolean;
+  edit: (fn: (x: Project) => void) => void;
+  roles: string[];
+  pick: (ids: string[]) => void;
+};
+function Editor({ s, locked, edit, roles, pick }: Props) {
+  const [newCat, category] = useState(""),
+    [newRole, roleName] = useState("");
+  const cats = s.rooms.filter((c) => c.type === 4);
+  return (
+    <>
+      <section>
+        <h2>Try a combination of roles</h2>
+        <p>
+          Everyone is included. A role that allows access can win over another
+          role that denies it. These estimates exclude personal overrides and
+          owner access.
+        </p>
+        {s.roles
+          .filter((r) => r.id !== s.id)
+          .map((r) => (
+            <div key={r.id}>
+              {tick(
+                r.name + (r.managed ? " · managed" : ""),
+                roles.includes(r.id),
+                (v) =>
+                  pick(
+                    v ? [...roles, r.id] : roles.filter((id) => id !== r.id),
+                  ),
+              )}
+            </div>
+          ))}
+        {s.members && (
+          <p>
+            {
+              s.members.filter((m) => roles.every((id) => m.roles.includes(id)))
+                .length
+            }{" "}
+            sampled members hold at least these roles.
+          </p>
+        )}
+      </section>
+      {!locked && (
+        <details>
+          <summary>Add categories, roles and rooms</summary>
+          <label>
+            New private category{" "}
+            <input
+              maxLength={80}
+              value={newCat}
+              onChange={(e) => category(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={!newCat.trim()}
+            onClick={() => {
+              edit((x) =>
+                x.draft.rooms.push({
+                  id: crypto.randomUUID(),
+                  name: newCat,
+                  type: 4,
+                  parent_id: null,
+                  policy: "ordinary",
+                  permission_overwrites: [
+                    { id: s.id, type: 0, allow: "0", deny: "1024" },
+                  ],
+                }),
+              );
+              category("");
+            }}
+          >
+            Add category
+          </button>
+          <label>
+            New role{" "}
+            <input
+              maxLength={80}
+              value={newRole}
+              onChange={(e) => roleName(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={!newRole.trim()}
+            onClick={() => {
+              edit((x) =>
+                x.draft.roles.push({
+                  id: crypto.randomUUID(),
+                  name: newRole,
+                  managed: false,
+                  permissions: "0",
+                  purpose: [],
+                  position: 1,
+                }),
+              );
+              roleName("");
+            }}
+          >
+            Add role without extra permissions
+          </button>
+          <p>
+            Check who can assign each role. Separate self-selected interests
+            from moderation. Confirm the purpose of each role below.
+          </p>
+          {s.roles.map((r, i) => (
+            <label key={r.id}>
+              {r.name}{" "}
+              <input
+                aria-label={r.name + " purposes"}
+                placeholder={
+                  r.managed
+                    ? "Integration"
+                    : BigInt(r.permissions) & 8n
+                      ? "Administration"
+                      : "Member or interest"
+                }
+                maxLength={140}
+                value={r.purpose.join(",")}
+                onChange={(e) =>
+                  edit(
+                    (x) =>
+                      (x.draft.roles[i].purpose = e.target.value
+                        ? [e.target.value]
+                        : []),
+                  )
+                }
+              />
+            </label>
+          ))}
+        </details>
+      )}
+      <div className="grid">
+        {[...cats, undefined].map((cat) => (
+          <section key={cat?.id ?? "loose"}>
+            <h2>{cat?.name ?? "Uncategorized"}</h2>
+            {cat && !locked && (
+              <>
+                {choose(
+                  "Category rules",
+                  cat.policy,
+                  [
+                    "ordinary",
+                    ...(s.onboarding &&
+                    !cats.some((c) => c.id !== cat.id && c.policy === "entry")
+                      ? ["entry"]
+                      : []),
+                    "bot",
+                  ],
+                  (v) =>
+                    edit((x) => {
+                      x.draft.rooms.find((r) => r.id === cat.id)!.policy =
+                        v as typeof cat.policy;
+                    }),
+                )}
+                {cat.policy === "ordinary" && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget,
+                        n = String(new FormData(form).get("room")).trim();
+                      if (n) {
+                        edit((x) =>
+                          x.draft.rooms.push({
+                            ...structuredClone(cat),
+                            id: crypto.randomUUID(),
+                            parent_id: cat.id,
+                            name: n,
+                            type: 0,
+                          }),
+                        );
+                        form.reset();
+                      }
+                    }}
+                  >
+                    <label>
+                      New text room{" "}
+                      <input name="room" maxLength={90} required />
+                    </label>
+                    <button>Add synced room</button>
+                  </form>
+                )}
+                <details>
+                  <summary>Edit category access</summary>
+                  <p>
+                    Synced rooms change together. Review older exceptions
+                    individually.
+                  </p>
+                  {s.roles.map((r) => (
+                    <article key={r.id}>
+                      <b>{r.name}</b>
+                      {(
+                        [
+                          ["View", view],
+                          ["Post", send],
+                          ["Read history", history],
+                          ["External apps", external],
+                        ] as const
+                      ).map(([label, bit]) => {
+                        const rule = cat.permission_overwrites.find(
+                          (x) => !x.type && x.id === r.id,
+                        );
+                        return (
+                          <div key={label}>
+                            {choose(
+                              label,
+                              BigInt(rule?.allow ?? 0) & bit
+                                ? "Allow"
+                                : BigInt(rule?.deny ?? 0) & bit
+                                  ? "Deny"
+                                  : "Inherit",
+                              ["Inherit", "Allow", "Deny"],
+                              (choice) =>
+                                edit((x) => {
+                                  const dest = x.draft.rooms.find(
+                                    (c) => c.id === cat.id,
+                                  )!;
+                                  const children = x.draft.rooms.filter(
+                                    (c) =>
+                                      c.parent_id === cat.id &&
+                                      rules(c) === rules(dest),
+                                  );
+                                  changeRule(dest, r.id, bit, choice);
+                                  if (dest.policy === "ordinary")
+                                    for (const c of children)
+                                      sync(x.draft, c, dest);
+                                }),
+                            )}
+                          </div>
+                        );
+                      })}
+                    </article>
+                  ))}
+                </details>
+              </>
+            )}
+            {s.rooms
+              .filter((c) => c.type !== 4 && follows(s, c)?.id === cat?.id)
+              .map((c) => {
+                const bits = access(s, c, roles);
+                return (
+                  <article key={c.id}>
+                    <strong>#{c.name}</strong>
+                    <p>
+                      {bits & view
+                        ? bits & send
+                          ? "Can post"
+                          : "Can view"
+                        : "Hidden"}
+                      {bits & history ? " · Can read history" : ""}
+                    </p>
+                    <small>
+                      {cat && rules(c) === rules(cat)
+                        ? "Synced"
+                        : "Review separate rules"}
+                    </small>
+                    {!locked && cat?.policy !== "bot" && (
+                      <label>
+                        Move and sync{" "}
+                        <select
+                          value=""
+                          onChange={(e) => {
+                            const dest = cats.find(
+                              (d) => d.id === e.target.value,
+                            );
+                            if (
+                              dest &&
+                              confirm(
+                                "Replace individual rules in this draft? Check Compare for newly visible history.",
+                              )
+                            )
+                              edit((x) =>
+                                sync(
+                                  x.draft,
+                                  x.draft.rooms.find((y) => y.id === c.id)!,
+                                  dest,
+                                ),
+                              );
+                          }}
+                        >
+                          <option value="">Choose category…</option>
+                          {cats
+                            .filter((d) => d.policy === "ordinary")
+                            .map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    )}
+                  </article>
+                );
+              })}
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

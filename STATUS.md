@@ -1,0 +1,18 @@
+# Development status
+
+These are internal milestones. Passing a fixture test does not establish Discord compatibility.
+
+| Phase | Available in source | Remaining before stable |
+| --- | --- | --- |
+| 1 Desktop | Electron, isolated preload, React and TypeScript, local drafts | Packaged sandbox and keychain tests on each OS |
+| 2 Temporary visit | Dedicated bot check, owner DM challenge, optional deep scan, idle cleanup and verified leave | Practice server test, interrupted cleanup, role placement recheck and fresh risk-based authorization |
+| 3 Permissions | Role unions, overwrite precedence, hierarchy warnings, category differences, simulated combinations | Individual member outcomes, threads, timeouts, role assignment provenance, linked templates and signed rule updates |
+| 4 Projects | OS protection or passphrase, portable vaults, anonymized review and comments | Recovery keys, project picker, expiring member recovery, returned proposals and complete history |
+| 5 Editor | Guided, visual and comparison views, draft role and room creation, basic conflict detection | Scope strategies, drift review UI, role editing and fresh-channel alternative |
+| 6 Templates | Thirteen combinable activity presets and four membership choices | Full module policies, onboarding validation and advanced questionnaire |
+| 7 Execution | No server writes enabled | Verified plan execution, pilot, batches, maintenance kit, selective recovery, migration and setup |
+| 8 Security | Native flags, AutoMod inventory and profile advice | Rule reconciliation, approved native changes, manual guides |
+| 9 Bots | Candidate evaluation list in practice guide | Verify vendor capabilities, pricing, permissions and end-to-end recipes in a test guild |
+| 10 Messages | Editable local drafts and copy | Approved publishing, revisions and conflict checks |
+| 11 Testing | Synthetic tests and desktop smoke workflow | Accessibility, scale, security review and live practice tests |
+| 12 Release | Branded practice guide and CI | Signing identities, notarization, Linux checksums, installer testing, signed updates and all-platform release gate |
