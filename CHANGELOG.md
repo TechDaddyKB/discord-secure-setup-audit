@@ -11,6 +11,7 @@ Wait for secure storage detection before displaying password controls. List olde
 - Choose a shareable plan, a portable project or a full recovery backup. Preview the shared contents and customize three privacy profiles.
 - Return offline comments and suggested changes. Compare the sent plan, current draft and proposal before accepting individual or grouped edits.
 - Keep project history, configuration snapshots and separate encrypted member recovery records. Preserve expiration dates on import and allow early removal.
+- Bring the smoke-test window forward and use the same interaction timeout as the packaged tests on virtual displays.
 
 ## Phase 3 permission audit
 
