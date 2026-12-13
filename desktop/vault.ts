@@ -1,3 +1,4 @@
+import { valid, type Undo } from "./records";
 import {
   createCipheriv,
   createDecipheriv,
@@ -104,11 +105,17 @@ export function withRecovery(session: Session) {
     session: { key: session.key, header: { ...session.header, recovery } },
   };
 }
-export function encode(session: Session, p: Project) {
+export function encode(session: Session, p: Project, records?: Undo[]) {
+  if (records && (session.header.local || p.review))
+    throw Error("Recovery data belongs only in a full backup.");
+  const clean = project.parse(p);
+  const content = records
+    ? { full: 1, project: clean, records: valid(records, clean.base.id) }
+    : clean;
   const { header, key } = session;
   const body = encrypt(
     key,
-    Buffer.from(JSON.stringify(project.parse(p))),
+    Buffer.from(JSON.stringify(content)),
     JSON.stringify(header),
   );
   const raw = JSON.stringify({ header, body });
@@ -121,7 +128,19 @@ function read(raw: string) {
 }
 function unpack(key: Buffer, e: z.infer<typeof envelope>) {
   const value = decrypt(key, e.body, JSON.stringify(e.header));
-  return project.parse(JSON.parse(value.toString()));
+  const payload = JSON.parse(value.toString());
+  if (payload.full === 1) {
+    const data = project.parse(payload.project);
+    if (e.header.local || data.review) throw Error("Invalid recovery file.");
+    return { data, records: valid(payload.records, data.base.id) };
+  }
+  return { data: project.parse(payload), records: undefined };
+}
+export function reopen(raw: string, session: Session) {
+  const e = envelope.parse(read(raw));
+  if (!e.header.local || !session.header.local)
+    throw Error("Local project required.");
+  return unpack(session.key, e).data;
 }
 export function recover(raw: string, code: string) {
   const e = envelope.parse(read(raw));
@@ -136,7 +155,7 @@ export function recover(raw: string, code: string) {
     e.header.recovery,
     "recovery-v2",
   );
-  return unpack(key, e);
+  return unpack(key, e).data;
 }
 export async function unlock(
   raw: string,
@@ -151,7 +170,11 @@ export async function unlock(
       pass,
       local && ring ? { unwrap: ring.legacy } : undefined,
     );
-    return { data, session: await createSession(pass, local, ring) };
+    return {
+      data,
+      records: undefined,
+      session: await createSession(pass, local, ring),
+    };
   }
   const e = envelope.parse(parsed);
   const h = e.header;
@@ -167,11 +190,11 @@ export async function unlock(
         "password-v2",
       )
     : inner;
-  const data = unpack(key, e);
+  const { data, records } = unpack(key, e);
   // Upgrade a password-only local save without invalidating its recovery key.
   if (local && !h.system && ring) {
     h.sealedKey = b64(await ring.lock(b64(inner)));
     h.system = true;
   }
-  return { data, session: { key, header: h } };
+  return { data, records, session: { key, header: h } };
 }

@@ -1,3 +1,4 @@
+import { type Assignment, lifetime, snapshot } from "./records";
 import {
   app,
   BrowserWindow,
@@ -79,7 +80,19 @@ ipcMain.handle("task", async (event, action, ...args) => {
     return library.install(z.number().int().parse(a));
   if (action === "leave") return visits.end();
   if (action === "check") return visits.check();
-  if (action === "scan") return visits.scan(a === true);
+  if (action === "scan") {
+    const capture = a === true && b !== undefined;
+    const previous: Assignment[] = [];
+    const target = capture ? z.uuid().parse(b) : undefined;
+    const days = capture ? lifetime.parse(c) : 30;
+    const result = await visits.scan(
+      a === true,
+      capture ? previous : undefined,
+    );
+    if (target && "server" in result && previous.length)
+      projects.pending(target, [snapshot(result.server.id, previous, days)]);
+    return result;
+  }
   if (action === "review") {
     confirming = true;
     try {

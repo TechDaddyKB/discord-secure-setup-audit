@@ -86,15 +86,19 @@ function Category({ p, edit, live, c }: Props & { c: Room }) {
   const s = p.draft,
     locked = p.mode === "Check Only",
     policy = p.policies?.find((x) => x.id === c.id);
+  const suggested = p.proposedPolicies?.find((x) => x.id === c.id);
   const [name, title] = useState(
-    policy?.name ??
+    suggested?.name ??
+      policy?.name ??
       (sensitive(s, c)
         ? "Private team"
         : /welcome|entrance/i.test(c.name)
           ? "Welcome"
           : "Community"),
   );
-  const [template, link] = useState(policy?.template ?? "");
+  const [template, link] = useState(
+    suggested?.template ?? policy?.template ?? "",
+  );
   const source = live ?? p.base,
     now = source.rooms.find((x) => x.id === c.id);
   const diff = policy && now ? drift(policy, source, now) : [];
@@ -112,6 +116,30 @@ function Category({ p, edit, live, c }: Props & { c: Room }) {
   return (
     <article>
       <h3>{c.name}</h3>
+      {suggested && (
+        <article>
+          <b>Reviewer’s proposed policy</b>
+          <p>
+            Compare this suggestion with the draft below. Confirming saves the
+            draft access you see. It never approves a Discord change.
+          </p>
+          {drift(suggested, s, c).map((line, i) => (
+            <p key={i}>Draft compared with suggestion · {line}</p>
+          ))}
+          <button
+            onClick={() =>
+              edit(
+                (x) =>
+                  (x.proposedPolicies = x.proposedPolicies?.filter(
+                    (y) => y.id !== c.id,
+                  )),
+              )
+            }
+          >
+            Dismiss suggested policy
+          </button>
+        </article>
+      )}
       <p>
         {policy
           ? "Approved purpose · " + policy.name
@@ -242,7 +270,14 @@ function Category({ p, edit, live, c }: Props & { c: Room }) {
       )}
       <button
         disabled={!name.trim() || !!gaps(s, c).length}
-        onClick={() => edit((x) => approve(x, x.draft, c, name, template))}
+        onClick={() =>
+          edit((x) => {
+            approve(x, x.draft, c, name, template);
+            x.proposedPolicies = x.proposedPolicies?.filter(
+              (y) => y.id !== c.id,
+            );
+          })
+        }
       >
         {policy ? "Approve revised draft policy" : "Confirm intended access"}
       </button>

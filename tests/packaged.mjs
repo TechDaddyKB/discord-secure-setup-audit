@@ -209,10 +209,38 @@ try {
   await page.getByText("Open encrypted file").click();
   await compare(page);
   await stop();
+  await (
+    await import("./review.mjs")
+  ).exchange({ launch, stop, root, localPassword, saveTo, readFrom });
   page = await launch(join(root, "visits"));
   await localPassword(page, "practice account password");
   const profile = join(root, "visits");
-  await (await import("./visits.mjs")).visits(app, page);
+  const full = join(root, "recovery.vault");
+  let expires;
+  await (
+    await import("./visits.mjs")
+  ).visits(app, page, async () => {
+    const label = page.getByText(/1 previous assignment/);
+    expires = await label.innerText();
+    const names = readdirSync(profile).filter((n) => n.endsWith(".undo"));
+    assert.equal(names.length, 1);
+    assert.doesNotMatch(
+      readFileSync(join(profile, names[0]), "utf8"),
+      /555555555555555555|secret-name/,
+    );
+    await page.getByText("Remove member sample", { exact: true }).click();
+    await page.getByText(/Saved locally/).waitFor();
+    await label.waitFor();
+    await page.getByLabel("Export type").selectOption("full");
+    await saveTo(full);
+    await page.getByLabel("Portable file password").fill(portable);
+    await page.getByRole("button", { name: "Export encrypted backup" }).click();
+    await page.getByText("Encrypted backup exported.").waitFor();
+    assert.doesNotMatch(
+      readFileSync(full, "utf8"),
+      /555555555555555555|secret-name/,
+    );
+  });
   // Stop the disposable app without the BrowserWindow close event to model
   // a power loss. The transport is still the in-memory practice fixture.
   const closed = app.waitForEvent("close");
@@ -238,6 +266,30 @@ try {
     "Verified restart warning, remembered disabled timer and no retained token.",
   );
   await stop();
+  const restored = join(root, "full-import");
+  page = await launch(restored);
+  await localPassword(page, "second machine passphrase");
+  await readFrom(full);
+  await page.getByLabel("Portable file password").fill(portable);
+  await page.getByText("Open encrypted file").click();
+  await page.getByText(/Saved locally/).waitFor();
+  await page.getByRole("button", { name: "Project", exact: true }).click();
+  assert.equal(
+    await page.getByText(/1 previous assignment/).innerText(),
+    expires,
+  );
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Delete undo records", { exact: true }).click();
+  await page.getByText("Local undo records deleted.").waitFor();
+  assert.equal(
+    readdirSync(restored).filter((n) => n.endsWith(".undo")).length,
+    0,
+  );
+  assert.ok(existsSync(full));
+  await stop();
+  console.log(
+    "Packaged full recovery import, original expiration and deletion passed.",
+  );
   console.log(
     "Packaged offline preview, restart, recovery and portable import passed.",
   );

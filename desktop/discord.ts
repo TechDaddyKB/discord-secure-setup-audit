@@ -1,3 +1,4 @@
+import type { Assignment } from "./records";
 import { randomInt, createHash } from "node:crypto";
 import { server, admin, type Server } from "../src/model";
 export type Request = (
@@ -262,7 +263,11 @@ export class Visit {
     await this.confirm(digest);
     return { approved: true };
   }
-  async scan(deep: boolean, labels?: Map<string, string>): Promise<Server> {
+  async scan(
+    deep: boolean,
+    labels?: Map<string, string>,
+    previous?: Assignment[],
+  ): Promise<Server> {
     if (!this.verified) {
       await this.confirm("visit");
       this.verified = true;
@@ -348,6 +353,8 @@ export class Visit {
         );
         for (const row of rows)
           if (row.user.id !== botId) {
+            if (previous && !row.user.bot)
+              previous.push({ member: row.user.id, roles: row.roles });
             if (row.user.username)
               labels?.set(ref(row.user.id), row.user.username);
             members.push({

@@ -1,3 +1,5 @@
+import { Records, lifetime, type Undo } from "./records";
+import { portable, reviewFile } from "../src/transfer";
 import { dialog, shell, type BrowserWindow } from "electron";
 import {
   existsSync,
@@ -10,12 +12,13 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { project } from "../src/model";
+import { project, sent } from "../src/model";
 import { detect } from "./keyring";
 import {
   createSession,
   encode,
   recover,
+  reopen,
   unlock,
   withRecovery,
   type Session,
@@ -33,6 +36,7 @@ export function atomic(path: string, body: string) {
 }
 const slot = z.string().uuid();
 const actions = [
+  "records",
   "projects",
   "save",
   "export",
@@ -47,7 +51,23 @@ export class Projects {
   private ring = detect();
   private active?: { id: string; session: Session };
   private queue = Promise.resolve();
-  constructor(private folder: string) {}
+  private records: Records;
+  private incoming?: { id: string; rows: Undo[] };
+  pending(id: string, rows: Undo[]) {
+    this.incoming = { id, rows };
+  }
+  constructor(private folder: string) {
+    this.records = new Records(folder, atomic);
+    const clean = () => {
+      try {
+        this.records.prune();
+      } catch {
+        /* Never expose expired rows, even if removal fails. */
+      }
+    };
+    clean();
+    setInterval(clean, 60000).unref();
+  }
   handles(action: string) {
     return actions.includes(action);
   }
@@ -98,24 +118,93 @@ export class Projects {
     if (action === "forget") {
       this.active?.session.key.fill(0);
       this.active = undefined;
+      this.incoming = undefined;
       return;
     }
+    if (action === "records") {
+      if (!this.active || this.active.id !== a)
+        throw Error("Unlock this project first.");
+      const store = this.records.open(
+        this.active.id,
+        this.active.session.key,
+        z.string().parse(b),
+      );
+      if (c === "delete") store.clear();
+      if (c === "shorten") store.shorten(lifetime.parse(d));
+      return store
+        .read()
+        .map((r) => ({
+          created: r.created,
+          expires: r.expires,
+          count: r.previous.length,
+        }));
+    }
     if (action === "save" || action === "export") {
-      const data = project.parse(a);
-      for (const s of [data.base, data.draft])
-        if (d !== true) s.members = undefined;
+      let data = project.parse(a);
       const password = z.string().parse(b);
       if (action === "export") {
-        const archive = encode(await createSession(password, false), data);
+        const options = z
+          .object({
+            kind: z.enum(["portable", "full", "plan", "return"]),
+            members: z.boolean().default(false),
+            backups: z.boolean().default(false),
+          })
+          .parse(d);
+        const { kind } = options;
+        let records: Undo[] | undefined;
+        if (kind === "plan" || kind === "return") {
+          data = reviewFile(data, kind);
+        } else {
+          data = portable(
+            data,
+            options.members,
+            options.backups || kind === "full",
+          );
+          if (kind === "full") {
+            if (!this.active || this.active.id !== c)
+              throw Error("Save this project first.");
+            records = this.records
+              .open(this.active.id, this.active.session.key, data.base.id)
+              .read();
+          }
+        }
+        const archive = encode(
+          await createSession(password, false),
+          data,
+          records,
+        );
         const { filePath } = await dialog.showSaveDialog(win, {
-          defaultPath: "Plan.vault",
+          defaultPath: kind + ".vault",
           filters: [{ name: "Encrypted plan", extensions: ["vault"] }],
         });
         if (!filePath) return false;
-        if (existsSync(filePath) && filePath.startsWith(this.folder))
+        if (filePath.startsWith(this.folder))
           throw Error("Select a different backup location.");
+        if (kind === "plan") {
+          // Save the matching baseline before releasing the file. Closing
+          // during the following renderer autosave must not orphan a reply.
+          const session = this.active;
+          if (!session || session.id !== c)
+            throw Error("Save this project first.");
+          const registered = sent.parse(args[4]);
+          const path = this.file(session.id);
+          const local = reopen(this.read(path), session.session);
+          if (
+            local.review ||
+            data.review?.id !== registered.id ||
+            registered.ids.find(([alias]) => alias === data.base.id)?.[1] !==
+              local.base.id
+          )
+            throw Error("Reopen the original project before sharing.");
+          (local.sent ??= []).push(registered);
+          atomic(path, encode(session.session, local));
+        }
         atomic(filePath, archive);
         return true;
+      }
+      if (d !== true) {
+        delete data.base.members;
+        delete data.draft.members;
       }
       const id = slot.parse(c),
         path = this.file(id);
@@ -128,6 +217,14 @@ export class Projects {
       }
       const session = this.active.session;
       atomic(path, encode(session, data));
+      if (this.incoming?.id === id) {
+        const store = this.records.open(id, session.key, data.base.id);
+        while (this.incoming.rows.length) {
+          store.save(this.incoming.rows[0]);
+          this.incoming.rows.shift();
+        }
+        this.incoming = undefined;
+      }
       atomic(this.last(), id);
       return { recovery: !!session.header.recovery };
     }
@@ -189,7 +286,7 @@ export class Projects {
         const secret = z.string().parse(a);
         const raw = this.read(path);
         if (action === "recover") return recover(raw, secret.trim());
-        const { data, session } = await unlock(
+        const { data, session, records } = await unlock(
           raw,
           secret,
           action === "resume",
@@ -199,6 +296,7 @@ export class Projects {
           this.active = { id: slot.parse(b), session };
           return { data, recovery: !!session.header.recovery };
         }
+        if (records) this.pending(slot.parse(b), records);
         return data;
       } catch {
         throw Error(
