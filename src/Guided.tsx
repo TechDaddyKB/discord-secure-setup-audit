@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import { Picker, toggle } from "./controls";
 import { follows, strategies, type Project } from "./model";
-import { templates } from "./templates";
+import { Redesign } from "./Planner";
+import { outline } from "./design";
 import { children, effects, setCategory } from "./policy";
 import {
+  redesign,
+  pendingDesign,
   movable,
   addTemplateRoom,
   available,
@@ -253,7 +256,16 @@ function Question({ p, edit, go, task }: Props & { task: Task }) {
               { id: "", name: "Create #" + item.name },
               ...rooms(s)
                 .filter((r) => r.type === item.type && movable(s, r))
-                .map((r) => ({ id: r.id, name: "Keep #" + r.name })),
+                .map((r) => ({
+                  id: r.id,
+                  name:
+                    "Keep #" +
+                    r.name +
+                    " · " +
+                    (follows(s, r)?.name ?? "Uncategorized") +
+                    " · " +
+                    r.id,
+                })),
             ]}
           />
           <p>
@@ -343,7 +355,11 @@ export function Guided(props: Props) {
         value={l.strategy}
         items={strategies.map((x) => ({ id: x, name: x }))}
         change={(v) =>
-          edit((x) => configure(x, { strategy: v as typeof l.strategy }))
+          edit((x) => {
+            configure(x, { strategy: v as typeof l.strategy });
+            if (v === "Complete Redesign" && !x.layout?.design)
+              configure(x, { design: x.setup ?? redesign(x) });
+          })
         }
       />
       <p>
@@ -351,89 +367,53 @@ export function Guided(props: Props) {
         keeps draft edits. Nothing is deleted.
       </p>
       {l.strategy === strategies[3] && <Selection {...props} />}
-      {l.strategy === strategies[2] && (
-        <fieldset>
-          <legend>Design a layout</legend>
-          <Picker
-            label="What brings people here?"
-            value={l.template}
-            items={Object.keys(templates).map((name) => ({ id: name, name }))}
-            change={(v) => edit((x) => configure(x, { template: v }))}
-          />
-          <Picker
-            label="Who should join community rooms?"
-            value={l.audience}
-            items={[
-              ...(!s.roles.some((r) => r.id === l.audience && !r.managed)
-                ? [{ id: l.audience, name: "Choose a role…" }]
-                : []),
-              ...s.roles.filter((r) => !r.managed),
-            ]}
-            change={(v) => edit((x) => configure(x, { audience: v }))}
-          />
-          <label>
-            <input
-              type="checkbox"
-              checked={l.voice}
-              onChange={(e) =>
-                edit((x) => configure(x, { voice: e.target.checked }))
-              }
-            />
-            Include a voice lounge
-          </label>
-          <details>
-            <summary>Preview the proposed layout</summary>
-            {all
-              .filter((t) => t.room || t.create)
-              .map((t) => (
-                <p key={t.key}>
-                  {t.create
-                    ? "New #" + t.create.name
-                    : "Keep #" + get(s, t.room!)?.name}{" "}
-                  →{" "}
-                  {t.create?.category ??
-                    t.plan?.target.name ??
-                    "current category"}
-                </p>
-              ))}
-          </details>
-        </fieldset>
-      )}
-      <p aria-live="polite">
-        {pending.length} waiting · {l.skipped.length} skipped · {l.done.length}{" "}
-        decided
-      </p>
-      {pending[0] ? (
-        <Question
-          {...props}
-          key={JSON.stringify([
-            pending[0].key,
-            l.strategy,
-            l.template,
-            l.audience,
-            l.voice,
-          ])}
-          task={pending[0]}
-        />
+      {l.strategy === strategies[2] && <Redesign {...props} />}
+      {l.strategy === strategies[2] && outline(redesign(p)).unresolved ? (
+        <p>Choose how to handle the announcements to continue.</p>
       ) : (
-        <p>
-          {l.strategy === strategies[3] && !l.selected.length
-            ? "Choose an area above to begin."
-            : "No more questions here. Open Compare to review access and anything on hold."}
-        </p>
-      )}
-      {later.length > 0 && (
-        <details>
-          <summary>Revisit decisions</summary>
-          {later.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => edit((x) => decide(x, t.key, "revisit"))}
-            >
-              {l.skipped.includes(t.key) ? "Skipped" : "Decided"} · {t.title}
-            </button>
-          ))}
-        </details>
+        <>
+          <p aria-live="polite">
+            {pending.length} waiting · {l.skipped.length} skipped ·{" "}
+            {l.done.length} decided
+          </p>
+          {pending[0] ? (
+            <Question
+              {...props}
+              key={JSON.stringify([
+                pending[0].key,
+                l.strategy,
+                l.template,
+                l.audience,
+                l.voice,
+                l.design,
+                l.bindings,
+              ])}
+              task={pending[0]}
+            />
+          ) : (
+            <p>
+              {l.strategy === strategies[3] && !l.selected.length
+                ? "Choose an area above to begin."
+                : pendingDesign(p).length
+                  ? "Finish the template choices above or review what’s waiting in Compare."
+                  : "No more questions here. Open Compare to review access and anything on hold."}
+            </p>
+          )}
+          {later.length > 0 && (
+            <details>
+              <summary>Revisit decisions</summary>
+              {later.map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => edit((x) => decide(x, t.key, "revisit"))}
+                >
+                  {l.skipped.includes(t.key) ? "Skipped" : "Decided"} ·{" "}
+                  {t.title}
+                </button>
+              ))}
+            </details>
+          )}
+        </>
       )}
     </section>
   );

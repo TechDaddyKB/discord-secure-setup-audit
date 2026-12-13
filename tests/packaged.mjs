@@ -1,3 +1,4 @@
+import { planServer, verifyDesign } from "./planner.mjs";
 import { _electron } from "playwright-core";
 import {
   readFileSync,
@@ -295,6 +296,18 @@ try {
   );
   console.log(
     "Packaged offline preview, restart, recovery and portable import passed.",
+  );
+  const designProfile = join(root, "combined-plan");
+  page = await launch(designProfile);
+  await localPassword(page, password);
+  await planServer(page);
+  await stop();
+  page = await launch(designProfile);
+  await localPassword(page, password);
+  await verifyDesign(page);
+  await stop();
+  console.log(
+    "Packaged template consolidation, offline redesign and restart passed.",
   );
 } finally {
   await app?.close();
