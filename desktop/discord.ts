@@ -1,93 +1,284 @@
-import { randomInt } from "node:crypto";
+import { randomInt, createHash } from "node:crypto";
 import { server, admin, type Server } from "../src/model";
-type Request = (path: string, method?: string, body?: unknown) => Promise<any>;
+export type Request = (
+  path: string,
+  method?: string,
+  body?: unknown,
+) => Promise<any>;
 export function client(token: string): Request {
   if (!/^[\w.-]{25,250}$/.test(token)) throw Error("Check your bot token.");
   return async (path, method = "GET", body) => {
-    const response = await fetch("https://discord.com/api/v10" + path, {
-      method,
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-      headers: {
-        Authorization: "Bot " + token,
-        "Content-Type": "application/json",
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!response.ok)
-      throw Error(
-        "Discord returned " +
-          response.status +
-          ". Check the bot permissions, intent and connection. For rate limits, wait and try again.",
-      );
-    return response.status === 204 ? null : response.json();
+    for (let attempt = 0; ; attempt++) {
+      const response = await fetch("https://discord.com/api/v10" + path, {
+        method,
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+        headers: {
+          Authorization: "Bot " + token,
+          ...(body ? { "Content-Type": "application/json" } : {}),
+          "User-Agent":
+            "DiscordBot (https://github.com/TechDaddyKB/discord-secure-setup-audit, 0.1)",
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (response.status === 429 && attempt < 2) {
+        const payload = (await response.json().catch(() => ({}))) as {
+          retry_after?: number;
+        };
+        const seconds = Number(
+          payload.retry_after ?? response.headers.get("Retry-After"),
+        );
+        if (seconds > 0 && seconds <= 60) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, Math.ceil(seconds * 1000) + 150),
+          );
+          continue;
+        }
+      }
+      if (!response.ok)
+        throw Error(
+          "Discord returned " +
+            response.status +
+            ". " +
+            (response.status === 429
+              ? "Wait before trying again."
+              : response.status === 401
+                ? "Check the current token."
+                : path.includes("/messages")
+                  ? "Check owner direct messages and allow messages from server members."
+                  : "Check permissions, bot membership and Server Members Intent."),
+        );
+      return response.status === 204 ? null : response.json();
+    }
   };
 }
+type Guild = { id: string; name: string };
+type Role = {
+  id: string;
+  name: string;
+  position: number;
+  permissions: string;
+  managed: boolean;
+  tags?: { bot_id?: string };
+};
+export type Placement = {
+  name: string;
+  bot: string;
+  higher: string[];
+  managed: string[];
+  recommended: boolean;
+};
+export const cleanupHelp =
+  "Open Server Settings → Members, find the management bot, choose Kick and check again. Never remove another service by mistake.";
 export class Visit {
-  private code = "";
-  private expires = 0;
+  private challenge?: {
+    channel: string;
+    message: string;
+    expires: number;
+    digest: string;
+  };
   private owner = "";
   private verified = false;
+  private ended = false;
+  private attached = false;
+  private checking = false;
   constructor(
     private api: Request,
     readonly guild: string,
+    readonly checkOnly = true,
   ) {
     if (!/^\d{16,21}$/.test(guild)) throw Error("Use the server ID.");
   }
-  async check() {
-    const list = await this.api("/users/@me/guilds?limit=2");
-    if (list.length !== 1 || list[0].id !== this.guild)
+  private async memberships(): Promise<Guild[]> {
+    const list = await this.api("/users/@me/guilds?limit=200");
+    if (!Array.isArray(list) || list.some((g) => typeof g?.id !== "string"))
+      throw Error("Cannot confirm server membership.");
+    return list;
+  }
+  get canLeave() {
+    return this.attached && !this.ended;
+  }
+  private async inspect() {
+    if (this.ended) throw Error("Start a new visit.");
+    const list = await this.memberships();
+    const others = list.filter((g) => g.id !== this.guild);
+    if (others.length)
       throw Error(
-        "Invite this dedicated bot to the selected server only. Remove it from other servers first.",
+        "Stop. This bot is in other servers: " +
+          others.map((x) => x.name + " (" + x.id + ")").join(", ") +
+          ". Remove it there first. " +
+          cleanupHelp,
+      );
+    if (!list.length)
+      throw Error(
+        "No server found. Invite the dedicated bot to the selected server, then check again.",
+      );
+    const app = await this.api("/applications/@me");
+    const self = await this.api("/users/@me");
+    if (!self.bot || self.id !== app.id || app.interactions_endpoint_url)
+      throw Error(
+        "Use a dedicated management bot without another service connected.",
       );
     const g = await this.api("/guilds/" + this.guild);
-    const self = await this.api("/users/@me");
-    const me = await this.api("/guilds/" + this.guild + "/members/" + self.id);
-    const roles = g.roles.filter((r: any) => me.roles.includes(r.id));
-    if (!self.bot || !roles.some((r: any) => BigInt(r.permissions) & admin))
-      throw Error("Check the dedicated bot and Administrator permission.");
+    if (
+      g.id !== this.guild ||
+      !g.owner_id ||
+      g.owner_id !== (app.team?.owner_user_id ?? app.owner?.id)
+    )
+      throw Error(
+        "Use a bot owned by this server’s owner or their own developer team.",
+      );
     if (this.owner && this.owner !== g.owner_id)
       throw Error("Ownership changed. End this visit.");
+    const me = await this.api("/guilds/" + this.guild + "/members/" + self.id);
+    const roles: Role[] = g.roles;
+    const own = roles.find((r) => r.managed && r.tags?.bot_id === self.id);
+    if (!own || me.roles.length !== 1 || me.roles[0] !== own.id)
+      throw Error(
+        "Use a dedicated bot with just its own managed role. Do not use a moderation or verification bot.",
+      );
     this.owner = g.owner_id;
-    return { g, top: Math.max(...roles.map((r: any) => r.position)) };
+    this.attached = true;
+    if (!(BigInt(own.permissions) & admin))
+      throw Error(
+        "Administrator is missing from the bot role. Review the risks and invite the bot again.",
+      );
+    const higher = roles
+      .filter(
+        (r) =>
+          r.id !== own.id && r.id !== this.guild && r.position >= own.position,
+      )
+      .map((r) => r.name);
+    const placement: Placement = {
+      name: g.name,
+      bot: own.name,
+      higher,
+      managed: roles.filter((r) => r.managed).map((r) => r.name),
+      recommended: higher.length === 0,
+    };
+    return { g, placement, temporaryRole: own.id, botId: self.id };
   }
-  async begin() {
-    await this.check();
+  async check() {
+    return (await this.inspect()).placement;
+  }
+  private async ask(reason: string, digest: string) {
     const dm = await this.api("/users/@me/channels", "POST", {
       recipient_id: this.owner,
     });
-    const code = String(randomInt(10000000, 100000000));
-    await this.api("/channels/" + dm.id + "/messages", "POST", {
+    const label = String(randomInt(100000, 1000000));
+    const sent = await this.api("/channels/" + dm.id + "/messages", "POST", {
       content:
-        "Discord Secure Setup & Audit · Read server " +
+        "Discord Secure Setup & Audit · server " +
         this.guild +
-        "? Enter " +
-        code +
-        " only in your own desktop app within 3 minutes. Never share it. If unexpected, remove this bot.",
+        " · visit " +
+        label +
+        "\n" +
+        reason
+          .replace(/[\u202a-\u202e\u2066-\u2069]/g, "")
+          .replace(/([\\*_~|<>@#`])/g, "\\$1") +
+        "\nOnly if you started this in your own app and the number matches, react to THIS message with ✅ within 3 minutes. Never share a token. If unexpected, remove the bot.",
       allowed_mentions: { parse: [] },
     });
-    this.code = code;
-    this.expires = Date.now() + 180000;
+    if (!sent?.id) throw Error("Discord did not confirm delivery.");
+    this.challenge = {
+      channel: dm.id,
+      message: sent.id,
+      expires: Date.now() + 180000,
+      digest,
+    };
+    return label;
   }
-  async scan(code: string, deep: boolean): Promise<Server> {
+  async begin() {
+    const placement = await this.check();
+    if (this.challenge || this.verified)
+      throw Error("A visit is already active.");
+    const label = await this.ask(
+      "Approve reading server settings and roles for this temporary visit. No changes to server settings.",
+      "visit",
+    );
+    return { placement, label };
+  }
+  private async confirm(digest: string) {
+    const proof = this.challenge;
+    if (
+      !proof ||
+      this.ended ||
+      proof.digest !== digest ||
+      Date.now() >= proof.expires ||
+      this.checking
+    )
+      throw Error("Verification expired or changed. Start again.");
+    this.checking = true;
+    try {
+      const people = await this.api(
+        "/channels/" +
+          proof.channel +
+          "/messages/" +
+          proof.message +
+          "/reactions/" +
+          encodeURIComponent("✅") +
+          "?limit=100",
+      );
+      if (!people.some((p: { id: string }) => p.id === this.owner))
+        throw new Pending(
+          "Waiting for the owner to react with ✅ to the matching direct message.",
+        );
+      if (this.challenge !== proof || Date.now() >= proof.expires || this.ended)
+        throw Error("Verification expired.");
+      this.challenge = undefined;
+    } finally {
+      this.checking = false;
+    }
+  }
+  async authorize(summary: string, plan: string, sensitive: boolean) {
+    if (this.ended || !this.verified || this.checkOnly)
+      throw Error("This visit cannot approve changes.");
+    await this.check();
+    if (!sensitive) return { approved: true };
+    const digest = createHash("sha256")
+      .update(this.guild)
+      .update(plan)
+      .update(summary)
+      .digest("hex");
+    if (
+      !this.challenge ||
+      this.challenge.digest !== digest ||
+      Date.now() >= this.challenge.expires
+    ) {
+      this.challenge = undefined;
+      if (!summary || summary.length > 1350)
+        throw Error(
+          "Review a smaller selection so Discord can show every change.",
+        );
+      return {
+        approved: false,
+        label: await this.ask(
+          "Review this exact proposal only. No changes will be applied.\n" +
+            summary,
+          digest,
+        ),
+      };
+    }
+    await this.confirm(digest);
+    return { approved: true };
+  }
+  async scan(deep: boolean): Promise<Server> {
     if (!this.verified) {
-      const ok = this.code && this.code === code && Date.now() < this.expires;
-      this.code = "";
-      if (!ok)
-        throw Error("Incorrect or expired code. End the visit and try again.");
+      await this.confirm("visit");
       this.verified = true;
     }
-    const { g, top } = await this.check(),
+    const { g, placement, temporaryRole, botId } = await this.inspect(),
       prefix = "/guilds/" + this.guild;
     const rooms = await this.api(prefix + "/channels");
     const security: string[] = [];
-    const high = g.roles.filter((r: any) => r.position > top);
-    if (high.length)
+    if (!placement.recommended)
       security.push(
-        "Move the bot above " +
-          high.length +
-          " higher roles and check again. Managed roles remain protected.",
+        "Move the bot above these roles and check again: " +
+          placement.higher.join(", "),
       );
+    security.push(
+      "Managed roles cannot be edited: " + placement.managed.join(", "),
+    );
     if (!g.mfa_level)
       security.push(
         "Require two-factor authentication for moderators in Safety Setup.",
@@ -125,7 +316,8 @@ export class Visit {
           prefix + "/members?limit=1000&after=" + after,
         );
         for (const row of rows)
-          members.push({ roles: row.roles, bot: !!row.user.bot });
+          if (row.user.id !== botId)
+            members.push({ roles: row.roles, bot: !!row.user.bot });
         if (rows.length < 1000) break;
         const next = rows.at(-1).user.id;
         if (next === after) throw Error("Incomplete member scan");
@@ -135,7 +327,8 @@ export class Visit {
     return server.parse({
       id: g.id,
       name: g.name,
-      roles: g.roles,
+      // This role is recreated with a different ID on every visit.
+      roles: g.roles.filter((r: Role) => r.id !== temporaryRole),
       rooms,
       onboarding: !!ob.enabled,
       advanced: ob.mode === 1,
@@ -148,12 +341,18 @@ export class Visit {
         : "Standard · member counts unknown",
     });
   }
+
   async leave() {
-    const list = await this.api("/users/@me/guilds?limit=200");
-    if (list.some((g: any) => g.id === this.guild))
+    if (this.ended) return;
+    this.ended = true;
+    this.challenge = undefined;
+    this.verified = false;
+    if (!this.attached) throw Error("No verified target. " + cleanupHelp);
+    const list = await this.memberships();
+    if (list.some((g) => g.id === this.guild))
       await this.api("/users/@me/guilds/" + this.guild, "DELETE");
-    const remaining = await this.api("/users/@me/guilds?limit=200");
-    if (remaining.length)
-      throw Error("Check Discord and remove the management bot manually.");
+    if ((await this.memberships()).length)
+      throw Error("The bot still has server memberships. " + cleanupHelp);
   }
 }
+export class Pending extends Error {}

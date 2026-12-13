@@ -30,7 +30,9 @@ async function launch(profile) {
   });
   const page = await app.firstWindow();
   page.setDefaultTimeout(15000);
-  await page.getByText("Encrypted projects & backups").waitFor();
+  await page
+    .getByText("Encrypted projects & backups", { exact: true })
+    .waitFor();
   const config = await app.evaluate(({ app, BrowserWindow, safeStorage }) => {
     const w = BrowserWindow.getAllWindows()[0];
     const prefs = w.webContents.getLastWebPreferences();
@@ -108,7 +110,9 @@ async function readFrom(path) {
 async function localPassword(page, value) {
   const field = page.getByLabel("Local passphrase");
   if (!(await field.isVisible()))
-    await page.getByText("Encrypted projects & backups").click();
+    await page
+      .getByText("Encrypted projects & backups", { exact: true })
+      .click();
   await field.fill(value);
 }
 async function compare(page) {
@@ -204,6 +208,35 @@ try {
   await page.getByLabel("Portable file password").fill(portable);
   await page.getByText("Open encrypted file").click();
   await compare(page);
+  await stop();
+  page = await launch(join(root, "visits"));
+  await localPassword(page, "practice account password");
+  const profile = join(root, "visits");
+  await (await import("./visits.mjs")).visits(app, page);
+  // Stop the disposable app without the BrowserWindow close event to model
+  // a power loss. The transport is still the in-memory practice fixture.
+  const closed = app.waitForEvent("close");
+  await app
+    .evaluate(({ app }) => setImmediate(() => app.exit(0)))
+    .catch(() => {});
+  await closed;
+  assert.ok(existsSync(join(profile, "visit-open")));
+  page = await launch(profile);
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBoxSync = () => 0;
+  });
+  await page.getByText(/An earlier visit may not have ended/).waitFor();
+  assert.equal(
+    (await page.evaluate(() => window.desktop.call("status"))).minutes,
+    0,
+  );
+  assert.equal(
+    await page.getByLabel("Bot token", { exact: true }).inputValue(),
+    "",
+  );
+  console.log(
+    "Verified restart warning, remembered disabled timer and no retained token.",
+  );
   await stop();
   console.log(
     "Packaged offline preview, restart, recovery and portable import passed.",

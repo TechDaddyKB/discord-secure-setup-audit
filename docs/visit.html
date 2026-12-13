@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Your temporary bot · Discord Secure Setup &amp; Audit</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <img src="tdd-head.png" alt="" width="42" /><strong
+        >Tech Daddy Digital</strong
+      ><a href="index.html">Practice guide</a>
+    </header>
+    <main>
+      <img src="secure-setup.svg" alt="" width="64" />
+      <h1>Invite a helper, then send it home</h1>
+      <b>Internal testing · Use a practice server you own</b>
+      <p>
+        The helper is a bot you create. It visits one server at a time. You can
+        use it again, but you have to invite it back each time. Try the sample
+        first if you only want to practice.
+      </p>
+      <section>
+        <h2>Before you start</h2>
+        <p class="warn">
+          <strong>Administrator is powerful.</strong> The bot can see private
+          rooms and change your whole server. Check Only limits this app. The
+          bot still has Administrator until it leaves. Never use a bot that
+          welcomes members, handles tickets or does another job.
+        </p>
+        <p>
+          Use Discord on a computer. The example pictures show names from an
+          earlier guide. Your bot and server will have different names. Stop if
+          you cannot tell which server you are about to select.
+        </p>
+      </section>
+      <section>
+        <h2>1. Make a bot just for this job</h2>
+        <p>
+          Open the
+          <a href="https://discord.com/developers/applications"
+            >Discord Developer Portal</a
+          >
+          with the account that owns your server. Choose
+          <strong>New Application</strong>.
+        </p>
+        <img
+          src="images/portal-1-new-application.png"
+          alt="Applications page with New Application in the upper right"
+        />
+        <p>
+          Give it a recognizable name such as My Setup Helper. Choose Personal
+          or a developer team you own. Read the terms before choosing Create.
+          Skip creation on later visits.
+        </p>
+        <img
+          src="images/portal-2-create-app.png"
+          alt="Create an app with the name field, team choice and Create button"
+        />
+        <p>
+          Choose <strong>Bot</strong>. A token is the bot’s password. Use Reset
+          Token if you need a new one. This invalidates the previous token. Keep
+          it in your password manager. Only put it in the desktop app’s Bot
+          token field. Never send it through Discord or support chat.
+        </p>
+        <img
+          src="images/portal-3-bot-token.png"
+          alt="Developer Portal Bot page with Reset Token highlighted"
+        />
+        <p>
+          Standard checks need no member list. Only for a deep audit, enable
+          <strong>Server Members Intent</strong> under Privileged Gateway
+          Intents and save. Administrator does not turn this on. Neither check
+          needs Message Content Intent.
+        </p>
+      </section>
+      <section>
+        <h2>2. Pick one server</h2>
+        <p>
+          Under Installation enable Guild Install. Under Default Install
+          Settings choose the bot scope and Administrator, then save. Copy the
+          Discord-provided install link into your browser. If you use a private
+          bot without an install link, open OAuth2 → URL Generator, select bot
+          and Administrator and use the generated URL.
+        </p>
+        <p class="warn">
+          Check that the address is on discord.com and the bot is yours. Choose
+          Add to Server. Pick the correct server before you continue.
+        </p>
+        <div class="grid">
+          <img
+            src="images/discord-1-add-to-server.png"
+            alt="Choose a server before pressing Continue"
+          /><img
+            src="images/discord-2-authorize.png"
+            alt="Administrator permission and Authorize button"
+          />
+        </div>
+        <p>
+          Review the Administrator warning and choose Authorize only if you
+          accept it. To undo the invitation, find the bot under Server Settings
+          → Members and kick it.
+        </p>
+      </section>
+      <section>
+        <h2>3. Move its role to the top</h2>
+        <p>
+          Open the server menu. Choose Server Settings → Roles. Drag the bot’s
+          role above your staff and other roles. Save changes. This gives the
+          bot reach over lower roles. Discord still protects integration-managed
+          roles.
+        </p>
+        <div class="grid">
+          <img
+            src="images/discord-3-server-settings.png"
+            alt="Server menu with Server Settings highlighted"
+          /><img
+            src="images/discord-4-roles-drag.png"
+            alt="Drag the bot role from the bottom of the roles list to the top"
+          />
+        </div>
+        <p>
+          Under User Settings → Advanced, turn on Developer Mode. Right-click
+          your server icon and choose Copy Server ID. This is a number, not an
+          invite link.
+        </p>
+      </section>
+      <section>
+        <h2>4. Confirm your visit</h2>
+        <ol>
+          <li>
+            Open the desktop app. Set a local passphrase if prompted. Choose
+            Check permissions, enter the server ID and bot token, and confirm
+            this is your dedicated bot.
+          </li>
+          <li>
+            Keep Check Only on for a report. Turn it off for a draft review.
+            Leave Stay connected off to plan offline. The development build does
+            not apply edits.
+          </li>
+          <li>
+            Choose Start temporary visit. Verify the server ID before choosing
+            Contact Discord. If another server appears, remove the bot there
+            yourself first. Enter the token again and choose Check Again.
+            Offline projects remain available.
+          </li>
+          <li>
+            Check the role list in the app. If any roles are too high, move the
+            bot in Discord and choose Check Again. Managed roles stay protected.
+          </li>
+          <li>
+            Look for a direct message from your own bot. Match the number on
+            your screen and your server ID. React with ✅ on that exact message,
+            then choose Verify reaction and scan. Never approve a request you
+            did not start. If the message is missing, check direct message
+            permissions and the bot’s membership.
+          </li>
+        </ol>
+        <p>
+          Confirmation expires after three minutes. A sensitive proposal needs a
+          new matching message. If the proposal changes, check it again. Nothing
+          in a saved project can approve a new visit.
+        </p>
+      </section>
+      <section>
+        <h2>5. Check that it left</h2>
+        <p>
+          Look for <strong>Bot removal verified</strong> and your encrypted
+          save. If you stayed connected, choose End visit &amp; remove bot when
+          done. A 30-second warning appears before idle removal. Your local
+          draft stays open. Setting the timer to zero leaves the bot with
+          Administrator access until the visit ends. This normally lasts for one
+          visit. Only choose Keep the timer off for future visits too if you
+          intend to remember that choice.
+        </p>
+        <p class="warn">
+          If the app crashes or cannot confirm removal, open Server Settings →
+          Members. Find the exact bot, kick it and refresh the member list.
+          Reset its token if you suspect exposure. Resetting a token alone does
+          not remove the bot.
+        </p>
+        <p>
+          To return, invite the bot again and move its new role to the top. Open
+          your encrypted project → Project. Start a visit there to compare a
+          fresh scan against your draft. The project keeps its own server ID.
+        </p>
+      </section>
+      <p>
+        <a
+          href="https://github.com/TechDaddyKB/external-apps-lockdown/tree/4b201892c99f096fe3fe423ed8a8e30feff642bf/docs/images"
+          >Example screenshots by TechDaddyKB</a
+        >
+        · <a href="images/LICENSE.txt">MIT license</a> ·
+        <a
+          href="https://docs.discord.com/developers/topics/permissions#permission-hierarchy"
+          >Discord role hierarchy</a
+        >
+      </p>
+    </main>
+  </body>
+</html>
