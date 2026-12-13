@@ -1,3 +1,4 @@
+import { timeout } from "../src/protection";
 import type { Visit } from "./discord";
 import type { Assignment } from "./records";
 import {
@@ -71,6 +72,7 @@ export function review(run: Run, kit = false): Review {
     mode: run.mode,
     name: run.original.name,
     guild: run.original.id,
+    timeout: pending.some((x) => timeout(x.fix)),
     history: run.history,
     risks: run.risks,
     maintenance,
@@ -105,14 +107,19 @@ export function status(run: Run, live: Server) {
   }
   if (actual !== run.expected) {
     if (op?.create && op.status === "Unverified") {
-      const matches = op.rooms
-        ? live.rooms.filter(
-            (c) =>
-              c.name === op.rooms![0].name &&
-              c.parent_id === op.rooms![0].parent_id &&
-              c.type === op.rooms![0].type,
-          )
-        : live.roles.filter((r) => r.name === op.roles![0].name);
+      const matches =
+        op.fix?.kind === "rule"
+          ? (live.native?.rules?.filter(
+              (r) => op.fix?.kind === "rule" && r.name === op.fix.after.name,
+            ) ?? [])
+          : op.rooms
+            ? live.rooms.filter(
+                (c) =>
+                  c.name === op.rooms![0].name &&
+                  c.parent_id === op.rooms![0].parent_id &&
+                  c.type === op.rooms![0].type,
+              )
+            : live.roles.filter((r) => r.name === op.roles![0].name);
       run.state =
         "Creation unverified. Do not repeat it. Compare these possible matches in Discord · " +
         (matches.map((x) => x.name + " (" + x.id + ")").join(", ") ||
@@ -137,6 +144,9 @@ function auditEnd(run: Run, live: Server, lib: Library) {
   if (
     signature(live) !== run.expected ||
     run.target.rooms.length !== live.rooms.length ||
+    (run.steps.some((x) => x.fix) &&
+      (hash(run.target.native) !== hash(live.native) ||
+        run.target.onboarding !== live.onboarding)) ||
     run.target.roles.length !== live.roles.length ||
     run.target.rooms.some((x) => !equalRoom(x, room(live, x.id))) ||
     run.target.roles.some((x) => !equalRole(x, role(live, x.id)))
@@ -148,9 +158,12 @@ function auditEnd(run: Run, live: Server, lib: Library) {
       (r) => [1n << BigInt(r.bit), "Review", r.why] as [bigint, string, string],
     ),
   );
+  run.target.security = live.security;
   run.target.roles = structuredClone(live.roles);
   run.events.push(
-    "Final audit verified every planned room, role and membership. " +
+    (run.steps.some((x) => x.fix)
+      ? "Final audit verified the approved security settings. "
+      : "Final audit verified every planned room, role and membership. ") +
       findings.length +
       " security findings remain. Review Security audit.",
   );
@@ -197,7 +210,13 @@ export async function execute(
             throw Error(
               "Creation response missing. Do not retry automatically.",
             );
-          remap(run, (op.rooms ?? op.roles)![0].id, response.id);
+          remap(
+            run,
+            op.fix?.kind === "rule"
+              ? op.fix.after.id
+              : (op.rooms ?? op.roles)![0].id,
+            response.id,
+          );
           simulate(next, op);
           run.after = signature(next);
           journal.save(run);

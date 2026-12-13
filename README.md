@@ -2,7 +2,7 @@
 
 A Tech Daddy Digital desktop app for people who want to know who can see each room in their Discord server.
 
-**Coming Soon · Internal development build.** There is no signed release. Start with fictional data. **Migration visits can change a real server.** Use a disposable practice server only. Message publishing is disabled. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. The standard scan and departure have been exercised in an owner-designated practice server. Deep scans, proposal confirmations, migration and emergency recovery have only been tested with fictional fixtures.
+**Coming Soon · Internal development build.** There is no signed release. Start with fictional data. **Migration visits can change a real server.** Use a disposable practice server only. Message publishing is disabled. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. A designated practice server has exercised a deep scan, private test-room creation, an owner-approved custom mention rule update, verified rule restoration and bot departure through the main-process services. The packaged walkthrough uses fictional responses. Broader live testing remains open.
 
 ## Try it locally
 
@@ -46,6 +46,14 @@ Every scan starts in Check Only by default. Keep the visit open only if you want
 Read the [owner walkthrough](docs/migration.html) before enabling a migration visit. This separate path requires a deep scan, top bot placement and a saved owner project. Select the scope, inspect impact, protect staff and approve the actual plan. Start with Live Migration. Limited Maintenance affects the selected categories and their dependencies. Full Maintenance requires a validated, separately accessible kit. Use a pilot when available. Interrupted runs stay in the local encrypted journal. Keep the original local project directory and the separate kit.
 
 The tests simulate failed writes, lost responses, later staff edits, interrupted restrictions, partial undo and a second computer opening a kit without the first profile. The packaged suite uses fictional API responses and isolated temporary profiles. It never calls Discord. New objects stay for manual review. Automated writes to personal overrides, bot-managed categories and active onboarding exceptions are excluded.
+
+### Discord protections
+
+Follow the [illustrated security walkthrough](docs/protections.html). In the sample audit, open Protections and try Club reminders. Confirm Moderator as a reader and compare #general with #staff-chat. Test a repeated name and six different names locally. The examples never send messages.
+
+For a real practice visit, open Protections, select specific fixes, choose Fix it for me and preview security fixes separately in Migrate. Discord actions require the same approval, backup, conflict detection, readback and recovery as other migrations. Automatic timeouts also require a separate explicit decision. Existing alerts, custom explanations, word lists and exceptions are shown before approval. Recheck after changes. Unknown inventories never count as empty ones.
+
+Scans read the [AutoMod inventory](https://docs.discord.com/developers/resources/auto-moderation), [server settings and invite metadata](https://docs.discord.com/developers/resources/guild) and [webhook destinations](https://docs.discord.com/developers/resources/webhook#get-guild-webhooks). The app discards invite codes and webhook credentials. Encrypted owner files can include private rule text. Shared plans and replies exclude native settings and personal choices. A bot cannot complete every owner task. Use the manual steps for moderator two-factor authentication, Rules Screening, service changes and unfamiliar settings.
 
 ### Optional practice check for maintainers
 

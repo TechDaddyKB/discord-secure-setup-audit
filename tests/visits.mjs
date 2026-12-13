@@ -284,3 +284,180 @@ export async function migration(app, page, recover) {
   );
   return app.evaluate(() => globalThis.fake.interrupted);
 }
+
+export async function protections(app, page) {
+  const guild = await fictional(app);
+  await app.evaluate(() => {
+    const f = globalThis.fake;
+    Object.assign(f, { other: false, top: true, approved: true, writes: [] });
+    const base = globalThis.fetch,
+      staff = "666666666666666666",
+      room = "777777777777777777",
+      category = "777777777777777778";
+    const rule = (f.rule = {
+      id: "999999999999999999",
+      guild_id: f.guild,
+      name: "Club reminders",
+      event_type: 1,
+      trigger_type: 5,
+      enabled: false,
+      trigger_metadata: {
+        mention_total_limit: 9,
+        mention_raid_protection_enabled: false,
+      },
+      actions: [
+        {
+          type: 1,
+          metadata: { custom_message: "Please split that announcement" },
+        },
+      ],
+      exempt_roles: [staff],
+      exempt_channels: [room],
+    });
+    const privateRules = [
+      { id: f.guild, type: 0, allow: "0", deny: "1024" },
+      { id: staff, type: 0, allow: "1024", deny: "0" },
+    ];
+    globalThis.fetch = async (url, init) => {
+      const path = new URL(url).pathname.replace("/api/v10", "");
+      if (path.endsWith("/threads/active"))
+        return Response.json({ threads: [] });
+      if (path.endsWith("/members"))
+        return Response.json([
+          { user: { id: "owner" }, roles: [] },
+          { user: { id: "555555555555555555" }, roles: [] },
+          { user: { id: "444444444444444444" }, roles: [staff] },
+        ]);
+      if (path.endsWith("/channels") && init.method === "GET")
+        return Response.json([
+          {
+            name: "Staff desk",
+            id: category,
+            type: 4,
+            permission_overwrites: privateRules,
+          },
+          {
+            name: "safety-alerts",
+            type: 0,
+            id: room,
+            parent_id: category,
+            permission_overwrites: privateRules,
+          },
+        ]);
+      if (path === "/guilds/" + f.guild) {
+        const value = await (await base(url, init)).json();
+        value.roles[0].permissions = "68608";
+        value.roles[2].id = staff;
+        value.roles[2].permissions = "8192";
+        return Response.json({
+          ...value,
+          verification_level: 2,
+          explicit_content_filter: 2,
+          mfa_level: 1,
+        });
+      }
+      if (path.endsWith("/auto-moderation/rules") && init.method === "GET")
+        return Response.json([rule]);
+      if (
+        init.method === "PATCH" &&
+        path === "/guilds/" + f.guild + "/auto-moderation/rules/" + rule.id &&
+        init.headers["X-Audit-Log-Reason"]
+      ) {
+        const patch = JSON.parse(init.body);
+        f.writes.push(patch);
+        Object.assign(rule, patch);
+        return Response.json(rule);
+      }
+      return base(url, init);
+    };
+  });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Server ID", { exact: true }).fill(guild);
+  await page
+    .getByLabel("Bot token", { exact: true })
+    .fill("fictional".repeat(4));
+  await page.getByLabel(/Migration visit/).check();
+  await page.getByLabel(/This bot is only/).check();
+  await button("Start temporary visit").click();
+  await button("Verify reaction and scan").click();
+  await page.getByText(/Saved locally/).waitFor();
+  await button("Skip for now").click();
+  await button("Protections").click();
+  await page.getByText("Walk me through it · Verification level").click();
+  await page.getByText(/Choose Medium or stronger/).waitFor();
+  await button("Check again").click();
+  await page.getByText(/Checked again against Discord/).waitFor();
+  assert.equal(
+    await page.getByLabel("Enforcement profile").inputValue(),
+    "Balanced",
+  );
+  await page.getByText("Trusted staff and alert readers").click();
+  await page.getByLabel("Trust Staff to read alerts").check();
+  await page.getByLabel("Update Club reminders").check();
+  const card = page.locator("article").filter({ hasText: "Club reminders" });
+  await card.getByText(/Staff list checked/).waitFor();
+  await card.getByText(/Try a harmless example/).click();
+  await card.getByText(/Possible match/).waitFor();
+  await card.getByLabel("Practice message").fill("Hello @one @one");
+  await card.getByText(/No simple match/).waitFor();
+  await button("Fix it for me · review in Migrate").click();
+  await button("Preview security fixes").click();
+  await page
+    .getByText(/over 9 unique mentions.*over 5 unique mentions/)
+    .waitFor();
+  assert.equal(
+    await page.getByLabel(/I separately approve automatic/).count(),
+    0,
+  );
+  await page.getByLabel(/I approve the listed/).check();
+  await button("Approve actual changes").click();
+  await button("Confirm matching request").waitFor();
+  assert.equal(await app.evaluate(() => globalThis.fake.writes.length), 0);
+  await button("Confirm matching request").click();
+  await page.getByText(/Final audit verified/).waitFor();
+  const { rule, writes } = await app.evaluate(() => globalThis.fake);
+  assert.equal(writes.length, 1);
+  assert.equal(rule.trigger_metadata.mention_total_limit, 5);
+  assert.deepEqual(
+    rule.actions.map((x) => x.type),
+    [1, 2],
+  );
+  assert.equal(
+    rule.actions[0].metadata.custom_message,
+    "Please split that announcement",
+  );
+  assert.equal(rule.exempt_roles.length, 1);
+  assert.equal(rule.exempt_channels.length, 1);
+  assert.ok(
+    !("exempt_channels" in writes[0]) && !("exempt_roles" in writes[0]),
+  );
+  await button("Protections").click();
+  await button("Check again").click();
+  await page.getByText(/Checked again against Discord/).waitFor();
+  await card.getByText(/Now.*over 5 unique mentions/).waitFor();
+  await card.getByText("Optional automatic timeout").click();
+  await card.getByLabel("Seconds to silence").fill("60");
+  await page.getByLabel("Update Club reminders").check();
+  await button("Fix it for me · review in Migrate").click();
+  await button("Preview security fixes").click();
+  await page.getByLabel(/I approve the listed/).check();
+  assert.ok(await button("Approve actual changes").isDisabled());
+  await page.getByLabel(/I separately approve automatic/).check();
+  await app.evaluate(({ dialog }) => {
+    const normal = dialog.showMessageBox;
+    dialog.showMessageBox = async (...args) => {
+      if (args.at(-1).buttons.includes("Approve automatic timeouts"))
+        return { response: 0 };
+      return normal(...args);
+    };
+  });
+  await button("Approve actual changes").click();
+  await page.getByText(/Automatic timeouts declined/).waitFor();
+  assert.equal(await app.evaluate(() => globalThis.fake.writes.length), 1);
+  await button("Discard preview").click();
+  await button("End visit & remove bot").click();
+  await page.getByText(/Bot removal verified/).waitFor();
+  console.log(
+    "Packaged security profile passed with a custom rule, private alerts, preserved exemptions, verified approval and readback.",
+  );
+}

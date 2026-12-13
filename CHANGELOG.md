@@ -6,6 +6,13 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 8 Discord protections
+
+- Review server safety settings, invitations, webhooks, bots and AutoMod. Follow illustrated instructions and distinguish live results from manual confirmations and unknowns.
+- Customize Relaxed, Balanced or Strict. Compare the existing rule and proposal, keep unrelated exemptions and check private alert readers. Test harmless messages locally.
+- Require separate approval for automatic timeouts. Apply selected native changes through the migration journal, verify against Discord and preview safe undo.
+- Preserve the opaque legacy permission bit observed on older everyone roles. Never offer to edit that bit. Protect alert archives from later exposure during layout changes.
+
 ## Phase 7 migration and recovery
 
 - Choose a separate migration visit to apply an approved selection or add a new layout. Keep Check Only, review and shared plans separate.

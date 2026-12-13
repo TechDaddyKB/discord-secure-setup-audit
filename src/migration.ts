@@ -22,6 +22,7 @@ export type Review = {
   name: string;
   lines: string[];
   warnings: string[];
+  timeout: boolean;
   history: boolean;
   risks: boolean;
   maintenance: boolean;
@@ -49,6 +50,7 @@ export type LogView = {
   deadline?: string;
 };
 export const commands = z.enum([
+  "protect",
   "plan",
   "run",
   "kit",
@@ -69,6 +71,7 @@ export const instruction = z.object({
   ack: z.boolean().optional(),
   history: z.boolean().optional(),
   remote: z.boolean().optional(),
+  timeout: z.boolean().optional(),
   verified: z.boolean().optional(),
   selected: z.array(z.uuid()).optional(),
 });

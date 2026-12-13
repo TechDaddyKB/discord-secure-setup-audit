@@ -320,3 +320,27 @@ dialog .row {
 .planner li {
   margin: 8px 0;
 }
+.protections .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.protections .steps span {
+  background: #081225;
+  border: 1px solid var(--line);
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+}
+.protections .steps b {
+  display: inline-block;
+  color: #081225;
+  background: var(--accent);
+  border-radius: 50%;
+  text-align: center;
+  width: 1.6em;
+  margin-right: 0.35em;
+}
+.protections article {
+  overflow-wrap: anywhere;
+}

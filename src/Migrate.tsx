@@ -52,6 +52,7 @@ export function Migrate({
     [logs, history] = useState<LogView[]>([]),
     [message, say] = useState(""),
     [pass, password] = useState(""),
+    [timeouts, permit] = useState(false),
     [ack, approve] = useState(false),
     [risk, confirm] = useState(false),
     [remote, accessible] = useState(false),
@@ -88,6 +89,7 @@ export function Migrate({
         id,
         options: o,
         pass,
+        timeout: timeouts,
         ack,
         history: risk,
         remote,
@@ -97,6 +99,7 @@ export function Migrate({
       if (x.logs) history(x.logs);
       if (x.review) {
         show(x.review);
+        permit(false);
         approve(false);
         confirm(false);
         accessible(false);
@@ -140,6 +143,18 @@ export function Migrate({
         {!preview ? (
           <>
             <legend>1. Select the work</legend>
+            {p.defense?.selected.length ? (
+              <article>
+                <b>Security settings · {p.defense.selected.length} selected</b>
+                <p>
+                  Apply these separately from layout changes. Review the before
+                  and after values, alert readers and exemptions first.
+                </p>
+                <button className="primary" onClick={() => request("protect")}>
+                  Preview security fixes
+                </button>
+              </article>
+            ) : null}
             {rows.map((row) => (
               <label key={row.id}>
                 <input
@@ -398,6 +413,17 @@ export function Migrate({
                 creating empty rooms.
               </label>
             )}
+            {preview.timeout && (
+              <label className="warn">
+                <input
+                  type="checkbox"
+                  checked={timeouts}
+                  onChange={(e) => permit(e.target.checked)}
+                />
+                I separately approve automatic timeouts for the rules and
+                durations shown. Mistakes can silence innocent members.
+              </label>
+            )}
             {challenge && (
               <p className="warn">
                 Match {challenge} and the fingerprint in Discord. React with ✅
@@ -418,6 +444,7 @@ export function Migrate({
             <button
               className="primary"
               disabled={
+                (preview.timeout && !timeouts) ||
                 !preview.count ||
                 !ack ||
                 (preview.history && !risk) ||
@@ -486,7 +513,7 @@ export function Migrate({
                 </button>
               </>
             )}
-            {x.action === "Migration" && (
+            {(x.action === "Migration" || x.action === "Security") && (
               <>
                 {x.state !== "Complete" && x.mode !== modes[0] && (
                   <button onClick={() => request("restore", x.id)}>

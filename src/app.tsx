@@ -1,3 +1,5 @@
+import { observe } from "./protection";
+import { Protections } from "./Protections";
 import { Migrate } from "./Migrate";
 import { bindSetup } from "./migration";
 import { Security, Queue, Updates } from "./Security";
@@ -358,6 +360,7 @@ function App() {
                     throw Error("This visit belongs to another server.");
                   snapshotSet(server);
                   edit((x) => {
+                    observe(x, server);
                     checkpoint(x, server);
                     log(x, "Saved configuration after visit");
                     (x.reports ??= []).push(
@@ -384,7 +387,7 @@ function App() {
                     },
                     slotId,
                   );
-                if (execution) snapshotSet(server);
+                if (!p || execution) snapshotSet(server);
                 record(false);
                 showLabels(data.labels ?? {});
                 match("");
@@ -635,8 +638,9 @@ function App() {
       <h2>Check permissions</h2>
       <p className="warn">
         Internal testing only. Administrator can see private rooms and change
-        the whole server, even in Check Only. Use a dedicated bot you created,
-        in one practice server only.
+        the whole server, even in Check Only. Scans include AutoMod settings and
+        invite and webhook counts. Codes and webhook credentials are discarded.
+        Use a dedicated bot you created, in one practice server only.
       </p>
       <details>
         <summary>How to prepare your bot</summary>
@@ -973,6 +977,7 @@ function App() {
                 "Visual editor",
                 "Compare",
                 "Security audit",
+                ...(!p.review ? ["Protections"] : []),
                 "Membership",
                 "Messages",
                 ...(p.mode === "Review" &&
@@ -1034,11 +1039,21 @@ function App() {
                 </details>
                 <section>
                   <h2>AutoMod</h2>
+                  <button onClick={() => go("Protections")}>
+                    Review Discord protections
+                  </button>
                   {choose(
                     "Suggested enforcement",
                     p.profile,
                     ["Relaxed", "Balanced", "Strict"],
-                    (v) => edit((x) => (x.profile = v)),
+                    (v) =>
+                      edit((x) => {
+                        x.profile = v;
+                        if (x.defense) {
+                          x.defense.tuning = [];
+                          x.defense.selected = [];
+                        }
+                      }),
                   )}
                   <p>
                     {
@@ -1055,6 +1070,39 @@ function App() {
                   </p>
                 </section>
               </>
+            )}
+            {tab === "Protections" && !p.review && (
+              <Protections
+                p={p}
+                live={snapshot}
+                edit={edit}
+                go={go}
+                busy={busy}
+                canCheck={connected && !label}
+                ready={
+                  execution &&
+                  connected &&
+                  !label &&
+                  !visitMode &&
+                  saved.startsWith("Saved")
+                }
+                recheck={() =>
+                  visitTask(async () => {
+                    const { server, labels } = await api.call("scan", deep);
+                    if (server.id !== p.base.id) throw Error("Wrong server");
+                    snapshotSet(server);
+                    showLabels(labels ?? {});
+                    edit((x) => {
+                      observe(x, server);
+                      checkpoint(x, server);
+                      log(x, "Checked security settings");
+                    });
+                    say(
+                      "Checked again against Discord. Review any differences.",
+                    );
+                  })
+                }
+              />
             )}
             {tab === "Security audit" && (
               <Security

@@ -1,3 +1,5 @@
+import { reverseFix } from "./protections";
+import { label, readers } from "../src/protection";
 import { randomBytes, hkdfSync } from "node:crypto";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -281,7 +283,10 @@ export function reverse(
   selected: string[],
   lib: Library,
 ) {
-  if (old.original.id !== live.id || old.action !== "Migration")
+  if (
+    old.original.id !== live.id ||
+    !["Migration", "Security"].includes(old.action)
+  )
     throw Error("Select this server’s original migration.");
   const run = blank(
     live,
@@ -306,7 +311,29 @@ export function reverse(
       continue;
     }
     let inverse;
-    if (op.member) {
+    if (op.fix) {
+      const fix = reverseFix(op.fix, s, old.protected);
+      if (
+        !fix ||
+        (fix.kind === "onboarding" &&
+          (s.native?.questions !== old.target.native?.questions ||
+            hash(s.defaults) !== hash(old.target.defaults)))
+      ) {
+        skip("Security settings changed or alert privacy uncertain.");
+        continue;
+      }
+      run.risks = true;
+      run.details.push(label(s, fix));
+      if (fix.kind === "access" && fix.after.room)
+        run.details.push(readers(s, fix.after.room, old.protected).text);
+      if (fix.kind === "rule")
+        for (const a of fix.after.actions)
+          if (a.type === 2)
+            run.details.push(
+              readers(s, a.metadata.channel_id!, old.protected).text,
+            );
+      inverse = step("Undo " + op.title, "Undo", { fix });
+    } else if (op.member) {
       const m = s.members?.find((x) => x.ref === op.member!.ref);
       if (
         !m ||

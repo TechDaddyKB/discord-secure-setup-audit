@@ -1,3 +1,4 @@
+import { protectedPlan } from "./protections";
 import { dialog, type BrowserWindow } from "electron";
 import { createHash } from "node:crypto";
 import { instruction, type Outcome } from "../src/migration";
@@ -104,6 +105,23 @@ export class Migrations {
                 "Discord changed since preview. Recheck and resolve differences.",
               );
             const page = review(run, !!t.kit);
+            if (page.timeout) {
+              if (!a.timeout)
+                throw Error("Automatic timeouts need separate approval.");
+              const separate = await dialog.showMessageBox(win, {
+                type: "warning",
+                buttons: ["Cancel", "Approve automatic timeouts"],
+                defaultId: 0,
+                cancelId: 0,
+                message: "Allow Discord to silence people automatically?",
+                detail:
+                  "A mistaken match can prevent someone from participating. Review the rules and durations shown before continuing.",
+              });
+              if (separate.response !== 1)
+                return {
+                  message: "Automatic timeouts declined. No changes made.",
+                };
+            }
             const code = page.digest.slice(0, 16);
             const answer = await dialog.showMessageBox(win, {
               type: "warning",
@@ -140,10 +158,15 @@ export class Migrations {
                 " · " +
                 (page.pilot ? "pilot" : "approved batches"),
               "Plan " + code + " · " + segment.length + " actual operations.",
+              page.timeout ? "Automatic timeouts enabled." : "",
               page.history ? "Old messages may become visible." : "",
               page.risks ? "Check role assignments and security warnings." : "",
               ...segment.map((x) => x.title),
-              ...run.details,
+              ...(segment.some((x) => x.fix)
+                ? [
+                    "Check the full settings, private readers and exemptions in Migrate.",
+                  ]
+                : run.details),
             ]
               .filter(Boolean)
               .join("\n");
@@ -208,8 +231,13 @@ export class Migrations {
             this.clear();
             await execute(run, transport(v, run, active), journal, lib);
             if (run.state === "Complete") {
-              if (run.action === "Migration") save(commitResult(p, run));
-              else if (run.source) {
+              if (
+                run.action === "Migration" ||
+                run.action === "Security" ||
+                run.steps.some((x) => x.fix)
+              )
+                save(commitResult(p, run));
+              if (run.source) {
                 const src = journal.load(run.source);
                 src.state = "Stopped · reviewed recovery completed.";
                 journal.save(src);
@@ -218,13 +246,17 @@ export class Migrations {
             return {
               message: run.state,
               logs: logs(),
-              refresh: run.state === "Complete" && run.action === "Migration",
+              refresh:
+                run.state === "Complete" &&
+                (run.action === "Migration" ||
+                  run.action === "Security" ||
+                  run.steps.some((x) => x.fix)),
             };
           }
           this.clear();
           const live = await v.scan(true);
           let run: Run;
-          if (a.cmd === "plan") {
+          if (a.cmd === "plan" || a.cmd === "protect") {
             if (
               journal
                 .list()
@@ -238,7 +270,10 @@ export class Migrations {
               throw Error(
                 "Resume, recover or stop the previous run before starting another.",
               );
-            run = compile(p, live, options.parse(a.options), lib);
+            run =
+              a.cmd === "protect"
+                ? protectedPlan(p, live, lib)
+                : compile(p, live, options.parse(a.options), lib);
           } else if (a.cmd === "openKit") {
             const { filePaths } = await dialog.showOpenDialog(win, {
               properties: ["openFile"],
@@ -276,7 +311,8 @@ export class Migrations {
                 );
                 if (
                   source.state === "Complete" &&
-                  source.action === "Migration"
+                  (source.action === "Migration" ||
+                    source.steps.some((x) => x.fix))
                 )
                   save(commitResult(p, source));
                 return {
@@ -284,7 +320,8 @@ export class Migrations {
                   logs: logs(),
                   refresh:
                     source.state === "Complete" &&
-                    source.action === "Migration",
+                    (source.action === "Migration" ||
+                      source.steps.some((x) => x.fix)),
                 };
               }
               journal.save(source);
