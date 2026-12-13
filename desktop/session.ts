@@ -181,6 +181,24 @@ export class Visits {
   async check() {
     return this.run(() => this.current!.check());
   }
+  async migration<T>(
+    guild: string,
+    work: (v: Visit, active: () => boolean) => Promise<T>,
+  ) {
+    const v = this.current;
+    if (
+      !v ||
+      !this.scanFinished ||
+      !this.live ||
+      !v.execution ||
+      v.checkOnly ||
+      v.guild !== guild
+    )
+      throw Error("Reconnect for a dedicated migration visit first.");
+    return this.run(() =>
+      work(v, () => this.current === v && !this.pendingEnd && !this.ending),
+    );
+  }
   async review(
     p: Project,
     confirm: (lines: string[]) => Promise<boolean>,

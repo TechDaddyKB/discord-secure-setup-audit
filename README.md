@@ -2,7 +2,7 @@
 
 A Tech Daddy Digital desktop app for people who want to know who can see each room in their Discord server.
 
-**Coming Soon · Internal development build.** There is no signed release. Start with fictional data. Server configuration changes and message publishing are disabled. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. The standard scan and departure have been exercised in an owner-designated practice server. Deep scans and proposal confirmations have only been tested with fictional fixtures.
+**Coming Soon · Internal development build.** There is no signed release. Start with fictional data. **Migration visits can change a real server.** Use a disposable practice server only. Message publishing is disabled. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. The standard scan and departure have been exercised in an owner-designated practice server. Deep scans, proposal confirmations, migration and emergency recovery have only been tested with fictional fixtures.
 
 ## Try it locally
 
@@ -39,7 +39,13 @@ The walkthrough checks process isolation, moves a fictional room offline, relaun
 
 Use the [illustrated setup guide](https://techdaddykb.github.io/discord-secure-setup-audit/visit.html). Use one dedicated owner-created application with a single managed Administrator role, no interactions endpoint and no ongoing duties. The app checks ownership and membership, but cannot detect every other program using the same token. Its team owner, if applicable, must also own the server.
 
-Every scan starts in Check Only by default. Keep the visit open only if you want to recheck the role or review a proposal. Return through Project to compare a fresh scan with the saved plan. A review confirms the proposal shown, never grants execution authority and is never exported. Existing settings, rooms and memberships are not edited. The temporary bot sends a direct message and leaves the selected server. Offline planning is available even when another membership blocks connection.
+Every scan starts in Check Only by default. Keep the visit open only if you want to recheck the role or review a proposal. Return through Project to compare a fresh scan with the saved plan. A review confirms the proposal shown, never grants execution authority and is never exported. Check Only and Review leave settings, rooms and memberships unchanged. The temporary bot sends a direct message and leaves the selected server. Offline planning is available even when another membership blocks connection.
+
+### Migration and recovery
+
+Read the [owner walkthrough](docs/migration.html) before enabling a migration visit. This separate path requires a deep scan, top bot placement and a saved owner project. Select the scope, inspect impact, protect staff and approve the actual plan. Start with Live Migration. Limited Maintenance affects the selected categories and their dependencies. Full Maintenance requires a validated, separately accessible kit. Use a pilot when available. Interrupted runs stay in the local encrypted journal. Keep the original local project directory and the separate kit.
+
+The tests simulate failed writes, lost responses, later staff edits, interrupted restrictions, partial undo and a second computer opening a kit without the first profile. The packaged suite uses fictional API responses and isolated temporary profiles. It never calls Discord. New objects stay for manual review. Automated writes to personal overrides, bot-managed categories and active onboarding exceptions are excluded.
 
 ### Optional practice check for maintainers
 

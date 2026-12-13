@@ -1,3 +1,4 @@
+import type { Step } from "./plan";
 import type { Assignment } from "./records";
 import { randomInt, createHash } from "node:crypto";
 import { server, admin, type Server } from "../src/model";
@@ -5,10 +6,11 @@ export type Request = (
   path: string,
   method?: string,
   body?: unknown,
+  reason?: string,
 ) => Promise<any>;
 export function client(token: string): Request {
   if (!/^[\w.-]{25,250}$/.test(token)) throw Error("Check your bot token.");
-  return async (path, method = "GET", body) => {
+  return async (path, method = "GET", body, reason) => {
     for (let attempt = 0; ; attempt++) {
       const response = await fetch("https://discord.com/api/v10" + path, {
         method,
@@ -16,13 +18,16 @@ export function client(token: string): Request {
         signal: AbortSignal.timeout(15000),
         headers: {
           Authorization: "Bot " + token,
+          ...(reason
+            ? { "X-Audit-Log-Reason": encodeURIComponent(reason) }
+            : {}),
           ...(body ? { "Content-Type": "application/json" } : {}),
           "User-Agent":
             "DiscordBot (https://github.com/TechDaddyKB/discord-secure-setup-audit, 0.1)",
         },
         body: body ? JSON.stringify(body) : undefined,
       });
-      if (response.status === 429 && attempt < 2) {
+      if (!reason && response.status === 429 && attempt < 2) {
         const payload = (await response.json().catch(() => ({}))) as {
           retry_after?: number;
         };
@@ -79,6 +84,10 @@ export class Visit {
     digest: string;
   };
   private owner = "";
+  private authorized?: { run: string; steps: Step[] };
+  revoke() {
+    this.authorized = undefined;
+  }
   private verified = false;
   private ended = false;
   private attached = false;
@@ -87,6 +96,7 @@ export class Visit {
     private api: Request,
     readonly guild: string,
     readonly checkOnly = true,
+    readonly execution = false,
   ) {
     if (!/^\d{16,21}$/.test(guild)) throw Error("Use the server ID.");
   }
@@ -194,7 +204,9 @@ export class Visit {
     if (this.challenge || this.verified)
       throw Error("A visit is already active.");
     const label = await this.ask(
-      "Approve reading server settings and roles for this temporary visit. No changes to server settings.",
+      this.execution
+        ? "Approve a deep scan for a migration visit. Only separately approved changes can run."
+        : "Approve reading server settings and roles for this temporary visit. No changes to server settings.",
       "visit",
     );
     return { placement, label };
@@ -231,13 +243,28 @@ export class Visit {
       this.checking = false;
     }
   }
-  async authorize(summary: string, plan: string, sensitive: boolean) {
-    if (this.ended || !this.verified || this.checkOnly)
+  async authorize(
+    summary: string,
+    plan: string,
+    sensitive: boolean,
+    execute?: { run: string; steps: Step[] },
+  ) {
+    this.revoke();
+    if (
+      this.ended ||
+      !this.verified ||
+      this.checkOnly ||
+      (execute && !this.execution)
+    )
       throw Error("This visit cannot approve changes.");
     await this.check();
-    if (!sensitive) return { approved: true };
+    if (!sensitive) {
+      this.authorized = execute;
+      return { approved: true };
+    }
     const digest = createHash("sha256")
       .update(this.guild)
+      .update(execute ? "execute" : "review")
       .update(plan)
       .update(summary)
       .digest("hex");
@@ -254,13 +281,16 @@ export class Visit {
       return {
         approved: false,
         label: await this.ask(
-          "Review this exact proposal only. No changes will be applied.\n" +
+          (execute
+            ? "Authorize these actual changes. Check the matching plan fingerprint in your app first.\n"
+            : "Review this exact proposal only. No changes will be applied.\n") +
             summary,
           digest,
         ),
       };
     }
     await this.confirm(digest);
+    this.authorized = execute;
     return { approved: true };
   }
   async scan(
@@ -320,6 +350,7 @@ export class Visit {
         .digest("hex")
         .slice(0, 32);
     for (const room of rooms) {
+      room.parent_id ??= null;
       if (!room.permission_overwrites) {
         room.incomplete = true;
         room.permission_overwrites = [];
@@ -351,6 +382,8 @@ export class Visit {
         const rows = await this.api(
           prefix + "/members?limit=1000&after=" + after,
         );
+        if (!Array.isArray(rows) || rows.length > 1000)
+          throw Error("Invalid member page.");
         for (const row of rows)
           if (row.user.id !== botId) {
             if (previous && !row.user.bot)
@@ -373,6 +406,21 @@ export class Visit {
         after = next;
       }
     }
+    if (
+      this.execution &&
+      (security.includes("Onboarding status unknown. Check in Discord.") ||
+        !deep ||
+        !placement.recommended ||
+        !threads ||
+        !members.some((m) => m.owner) ||
+        new Set(members.map((m) => m.ref)).size !== members.length ||
+        members.some((m) =>
+          m.roles.some((id) => !g.roles.some((r: Role) => r.id === id)),
+        ))
+    )
+      throw Error(
+        "Execution needs a complete deep scan, active threads and top bot placement.",
+      );
     return server.parse({
       id: g.id,
       name: g.name,
@@ -392,9 +440,84 @@ export class Visit {
     });
   }
 
+  async executeStep(op: Step, run: string, people: Assignment[]) {
+    if (!this.execution || this.checkOnly || !this.verified || this.ended)
+      throw Error("Start a verified execution visit.");
+    if (this.authorized?.run !== run || this.authorized.steps.shift() !== op)
+      throw Error("Approve the exact migration segment first.");
+    const prefix = "/guilds/" + this.guild;
+    const reason =
+      "Secure Setup " +
+      run.slice(0, 12) +
+      " / " +
+      op.phase +
+      " / " +
+      op.id.slice(0, 12);
+    const check = (id: string) => {
+      if (!/^\d{16,21}$/.test(id))
+        throw Error("Unresolved Discord identifier.");
+      return id;
+    };
+    if (op.member) {
+      const m = people.find(
+        (row) =>
+          createHash("sha256")
+            .update(this.guild + ":" + row.member)
+            .digest("hex")
+            .slice(0, 32) === op.member!.ref,
+      );
+      if (!m) throw Error("Missing member mapping.");
+      return this.api(
+        prefix +
+          "/members/" +
+          check(m.member) +
+          "/roles/" +
+          check(op.member.role),
+        op.member.add ? "PUT" : "DELETE",
+        undefined,
+        reason,
+      );
+    }
+    if (op.roles) {
+      const r = op.roles[0];
+      if (r.managed) throw Error("Managed role.");
+      return op.create
+        ? this.api(
+            prefix + "/roles",
+            "POST",
+            { name: r.name, permissions: r.permissions },
+            reason,
+          )
+        : this.api(
+            prefix + "/roles/" + check(r.id),
+            "PATCH",
+            { permissions: r.permissions },
+            reason,
+          );
+    }
+    const c = op.rooms![0];
+    const body = {
+      name: c.name,
+      ...(c.type !== 4 ? { parent_id: check(c.parent_id!) } : {}),
+      permission_overwrites: c.permission_overwrites.map((x) => {
+        if (x.type) throw Error("Personal rules require review.");
+        return { ...x, id: check(x.id) };
+      }),
+    };
+    return op.create
+      ? this.api(
+          prefix + "/channels",
+          "POST",
+          { ...body, type: c.type },
+          reason,
+        )
+      : this.api("/channels/" + check(c.id), "PATCH", body, reason);
+  }
+
   async leave() {
     if (this.ended) return;
     this.ended = true;
+    this.revoke();
     this.challenge = undefined;
     this.verified = false;
     if (!this.attached) throw Error("No verified target. " + cleanupHelp);

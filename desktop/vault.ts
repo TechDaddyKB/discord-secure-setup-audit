@@ -18,7 +18,7 @@ const b64 = (v: Buffer) => v.toString("base64");
 const bytes = (v: string) => Buffer.from(v, "base64");
 const field = (size: number) =>
   z.base64().refine((x) => bytes(x).length === size);
-const box = z.strictObject({
+export const box = z.strictObject({
   nonce: field(12),
   tag: field(16),
   data: z.base64(),
@@ -39,20 +39,20 @@ const envelope = z.strictObject({ header, body: box });
 type Header = z.infer<typeof header>;
 export type Session = { key: Buffer; header: Header };
 const max = 32_000_000;
-function encrypt(key: Buffer, plain: Buffer, context: string) {
+export function encrypt(key: Buffer, plain: Buffer, context: string) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, nonce);
   cipher.setAAD(Buffer.from(context));
   const data = Buffer.concat([cipher.update(plain), cipher.final()]);
   return { nonce: b64(nonce), tag: b64(cipher.getAuthTag()), data: b64(data) };
 }
-function decrypt(key: Buffer, v: z.infer<typeof box>, context: string) {
+export function decrypt(key: Buffer, v: z.infer<typeof box>, context: string) {
   const decipher = createDecipheriv("aes-256-gcm", key, bytes(v.nonce));
   decipher.setAAD(Buffer.from(context));
   decipher.setAuthTag(bytes(v.tag));
   return Buffer.concat([decipher.update(bytes(v.data)), decipher.final()]);
 }
-async function derive(password: string, salt: string) {
+export async function derive(password: string, salt: string) {
   if (password.length < 12 || password.length > 1024)
     throw Error("Use 12 to 1024 characters.");
   return new Promise<Buffer>((resolve, reject) =>

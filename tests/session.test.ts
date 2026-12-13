@@ -403,3 +403,62 @@ test("deep visits match personal rules without exporting usernames, raw IDs or p
     /private-ticket|fictional-name/,
   );
 });
+test("Only an owner-confirmed execution segment can consume a write once", async () => {
+  const { api, state } = mock();
+  state.top = true;
+  let writes = 0;
+  const fake: Request = async (path, method, body, reason) => {
+    if (path.endsWith("/threads/active")) return { threads: [] };
+    if (path.includes("/members?"))
+      return [{ user: { id: "owner" }, roles: [] }];
+    if (reason) {
+      writes++;
+      return { id: "555555555555555555" };
+    }
+    return api(path, method, body);
+  };
+  const { step } = await import("../desktop/plan");
+  const op = step("Create empty category", "Change", {
+    create: true,
+    rooms: [
+      {
+        id: "test",
+        type: 4,
+        name: "test",
+        parent_id: null,
+        permission_overwrites: [],
+        policy: "ordinary",
+      },
+    ],
+  });
+  const scope = { run: "run", steps: [op] };
+  for (const [only, execution] of [
+    [true, false],
+    [false, false],
+    [false, true],
+  ]) {
+    const v = new Visit(fake, guild, only, execution);
+    await v.begin();
+    state.reacted = String(state.messages.length);
+    await v.scan(true);
+    await assert.rejects(v.executeStep(op, "run", []));
+    if (!execution) {
+      await assert.rejects(v.authorize("approve", "digest", true, scope));
+      continue;
+    }
+    assert.equal(
+      (await v.authorize("approve", "digest", true, scope)).approved,
+      false,
+    );
+    await assert.rejects(v.executeStep(op, "run", []));
+    state.reacted = String(state.messages.length);
+    assert.equal(
+      (await v.authorize("approve", "digest", true, scope)).approved,
+      true,
+    );
+    await assert.rejects(v.executeStep(op, "different", []));
+    await v.executeStep(op, "run", []);
+    await assert.rejects(v.executeStep(op, "run", []));
+  }
+  assert.equal(writes, 1);
+});
