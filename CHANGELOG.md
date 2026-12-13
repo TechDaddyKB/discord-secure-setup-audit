@@ -6,6 +6,12 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 11 entry review
+
+- Added provider selection by job, risk and cost checks, setup steps and fallback instructions across 15 candidates. Research never counts as a verified installation. Only the Dyno greeting has an observed ordinary-member result.
+- Separated public intake from private support rooms and the owner’s new-ticket test. An owner may preview a single role visibility repair in a designated bot-managed room. The reviewed change uses the existing backup, challenge, readback and recovery path.
+- Added regression tests for expiration, private exports, identity mismatches, scoped repairs and preservation of personal access. Published an illustrated provider comparison with links to the sources.
+
 ## Phase 10 channel messages
 
 - Personalize four drafts with linked rooms, roles and verification details. Preview and copy owner text. Flag affected posts when the project changes.

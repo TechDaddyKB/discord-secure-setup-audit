@@ -84,6 +84,7 @@ export function JobChoices({
                     delete t.confirmed;
                     delete t.configured;
                     delete t.tested;
+                    delete t.ticketResult;
                   }
                 })
               }
@@ -109,7 +110,12 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
       const task = (data.tasks[j] ??= mapping(s, j));
       Object.assign(
         task,
-        { confirmed: false, configured: undefined, tested: undefined },
+        {
+          ticketResult: undefined,
+          confirmed: false,
+          configured: undefined,
+          tested: undefined,
+        },
         value,
       );
     });
@@ -119,8 +125,10 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
         <h2>What should keep working after setup?</h2>
         <p>
           Choose one helper for each job. Start with Discord, then check a bot
-          you already have. Only look for a new one if a job is missing. No
-          installation or dashboard access happens here.
+          you already have. Only look for a new one if a job is missing. Choose
+          Research to compare providers. Expand Setup, member test and removal
+          for their instructions. No installation or dashboard access happens
+          here.
         </p>
         <p>
           <b>
@@ -204,6 +212,25 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                     <option>Staff</option>
                   </select>
                 </label>
+                {r.method === "Research" &&
+                  catalog.some((c) => c.job === j) && (
+                    <label>
+                      Compare providers for {r.title}
+                      <select
+                        value={t.research ?? r.provider?.name ?? ""}
+                        onChange={(e) =>
+                          patch(j, { research: e.target.value || undefined })
+                        }
+                      >
+                        <option value="">Choose a provider</option>
+                        {catalog
+                          .filter((c) => c.job === j)
+                          .map((c) => (
+                            <option key={c.name}>{c.name}</option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
                 {r.method === "Installed" && (
                   <label>
                     Installed bot for {r.title}
@@ -248,6 +275,26 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                   )}
                 </div>
               )}
+              {j === "tickets" && (
+                <label>
+                  Private category for new tickets
+                  <select
+                    value={t.category ?? ""}
+                    onChange={(e) =>
+                      patch(j, { category: e.target.value || undefined })
+                    }
+                  >
+                    <option value="">Choose a bot-managed category</option>
+                    {s.rooms
+                      .filter((c) => c.type === 4 && c.policy === "bot")
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} · {c.id}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
               {needs.role && (
                 <div className="row">
                   <label>
@@ -274,6 +321,30 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                     </button>
                   )}
                 </div>
+              )}
+              {j === "tickets" && r.method === "Installed" && (
+                <label>
+                  New ticket test after the helper leaves
+                  <select
+                    disabled={connected || !r.canRecordTicket}
+                    value={r.canRecordTicket ? (t.ticketResult ?? "") : ""}
+                    onChange={(e) =>
+                      patch(j, {
+                        ticketResult: (e.target.value ||
+                          undefined) as typeof t.ticketResult,
+                      })
+                    }
+                  >
+                    <option value="">Not checked</option>
+                    <option value="Passed">
+                      Two members checked separate tickets, including after
+                      closure
+                    </option>
+                    <option value="Failed">
+                      Someone saw the wrong ticket. Close intake.
+                    </option>
+                  </select>
+                </label>
               )}
               {r.blockers.map((x) => (
                 <p key={x}>
@@ -417,7 +488,7 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                 {c.name} · {jobs[c.job][0]}
               </h3>
               <p>
-                {c.cost} {c.review}
+                {c.cost} {c.review} {!stale() && c.evidence}
               </p>
               <p>
                 {identity(c)} · {!stale() && c.site}

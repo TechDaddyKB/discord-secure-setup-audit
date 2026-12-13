@@ -5,6 +5,8 @@ export const modes = [
   "Full Maintenance",
 ] as const;
 export const options = z.object({
+  exceptionRoom: z.string().max(40).default(""),
+  exceptionRole: z.string().max(40).default(""),
   mode: z.enum(modes).default(modes[0]),
   selected: z.array(z.string().max(60)).default([]),
   protected: z.array(z.string().max(40)).default([]),
@@ -50,6 +52,7 @@ export type LogView = {
   deadline?: string;
 };
 export const commands = z.enum([
+  "repair",
   "protect",
   "plan",
   "run",

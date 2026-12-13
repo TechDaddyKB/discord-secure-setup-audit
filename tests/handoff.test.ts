@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { generate } from "../src/templates";
 import { catalog, stale } from "../src/services";
@@ -211,4 +212,111 @@ test("only greeting estimates tolerate reserved everyone bit 47 and surface othe
   const channel = s.rooms.find((r) => r.id === h.tasks.welcome!.room)!;
   changeRule(channel, bot.id, mask(11), "Deny");
   assert.equal(worksheet(s, h, "welcome", date).prepared, false);
+});
+test("Every candidate has an explicit, job-specific research path with expiry and no certification", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p);
+  const guides = new Set();
+  const page = readFileSync("docs/providers.html", "utf8")
+    .replaceAll("&amp;", "&")
+    .replace(/\s+/g, " ");
+  for (const c of catalog) {
+    const t = (h.tasks[c.job] = {
+      ...mapping(s, c.job),
+      method: "Research",
+      research: c.name,
+      confirmed: true,
+    });
+    const result = worksheet(s, h, c.job, date);
+    assert.equal(result.provider?.name, c.name);
+    assert.equal(result.prepared, false);
+    assert.ok(result.steps?.includes(c.steps), c.name);
+    assert.ok(result.steps?.includes(c.evidence), c.name);
+    for (const value of [
+      c.steps,
+      c.evidence,
+      c.site,
+      c.review,
+      c.cost,
+      c.policy,
+    ])
+      if (value) assert.ok(page.includes(value), c.name + " " + value);
+    guides.add(c.steps);
+    assert.equal(
+      worksheet(s, h, c.job, new Date("2027-04-01")).steps,
+      undefined,
+    );
+    if (!stale())
+      assert.ok(
+        book(p, false).includes(c.steps.replaceAll("&", "&amp;")),
+        c.name,
+      );
+    assert.ok(!book(p, true).includes(c.steps));
+    t.research = "Unknown";
+    assert.equal(worksheet(s, h, c.job, date).steps, undefined);
+  }
+  assert.equal(guides.size, 15);
+  h.web = false;
+  h.tasks.gate!.research = "Wick";
+  assert.equal(worksheet(s, h, "gate", date).steps, undefined);
+});
+test("Unaudited identities and wrong jobs cannot inherit the greeting test", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p);
+  h.tasks.welcome = {
+    ...mapping(s, "welcome"),
+    method: "Installed",
+    bot: "greeter",
+    confirmed: true,
+  };
+  for (const id of [
+    "unknown",
+    catalog.find((c) => c.name === "Carl-bot")!.id,
+    catalog.find((c) => c.name === "ProBot")!.id,
+  ]) {
+    s.roles.at(-1)!.botId = id;
+    assert.equal(worksheet(s, h, "welcome", date).prepared, false);
+  }
+});
+test("Public help and private ticket mapping remain independent, including in the local guide", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p);
+  const intake = s.rooms.find((c) => c.name === "welcome")!;
+  const cat = s.rooms.find((c) => c.type === 4 && c.id !== intake.parent_id)!;
+  cat.policy = "bot";
+  p.draft.rooms.find((c) => c.id === cat.id)!.policy = "bot";
+  h.tasks.tickets = {
+    ...mapping(s, "tickets"),
+    method: "Research",
+    room: intake.id,
+    research: "Ticket Tool",
+  };
+  assert.match(
+    worksheet(s, h, "tickets", date).blockers.join(" "),
+    /separate bot-managed/,
+  );
+  h.tasks.tickets.category = cat.id;
+  const res = worksheet(s, h, "tickets", date);
+  assert.match(res.notes.join(" "), /fresh ticket/);
+  assert.ok(book(p, false).includes("Private destination · " + cat.name));
+  assert.ok(!book(p, true).includes(cat.name + " · " + cat.id));
+  const task = h.tasks.tickets!;
+  task.method = "Installed";
+  task.bot = "greeter";
+  task.ticketResult = "Passed";
+  assert.match(
+    worksheet(s, h, "tickets", date).notes.join(" "),
+    /owner report · Passed/,
+  );
+  assert.equal(worksheet(s, h, "tickets", date).prepared, false);
+  checkpoint(p, s, true);
+  assert.equal(task.ticketResult, undefined);
+  changeRule(cat, s.id, mask(10), "Allow");
+  assert.match(
+    worksheet(s, h, "tickets", date).blockers.join(" "),
+    /Hide the private/,
+  );
 });

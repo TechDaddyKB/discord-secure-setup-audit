@@ -549,6 +549,19 @@ export class Visit {
           );
     }
     const c = op.rooms![0];
+    if (op.exceptionRole) {
+      const target = c.permission_overwrites.find(
+        (x) => x.type === 0 && x.id === op.exceptionRole,
+      );
+      if (!target || op.rooms?.length !== 1 || op.create || c.type !== 0)
+        throw Error("Invalid managed room change.");
+      return this.api(
+        "/channels/" + check(c.id) + "/permissions/" + check(target.id),
+        "PUT",
+        { allow: target.allow, deny: target.deny, type: 0 },
+        reason,
+      );
+    }
     const body = {
       name: c.name,
       ...(c.type !== 4 ? { parent_id: check(c.parent_id!) } : {}),

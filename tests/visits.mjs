@@ -609,9 +609,17 @@ export async function botGuide(app, page) {
     .locator(".handoff section")
     .filter({ hasText: "Room for Send a custom greeting" });
   await card.getByLabel(/I checked this application/).check();
-  await card.getByLabel(/I finished setup/).check();
-  await card.getByLabel(/I confirmed the helper left/).check();
+  if (current) {
+    await card.getByLabel(/I finished setup/).check();
+    await card.getByLabel(/I confirmed the helper left/).check();
+  } else assert.ok(await card.getByLabel(/I finished setup/).isDisabled());
   await card.getByLabel(/I confirmed another service/).check();
+  assert.ok(await card.getByLabel(/I confirmed the helper left/).isDisabled());
+  await card.getByLabel(/How to handle/).selectOption("Research");
+  await card.getByLabel(/Compare providers/).selectOption("ProBot");
+  await card.getByText("Setup, member test and removal").click();
+  if (current) await card.getByText(/Under member join messages/).waitFor();
+  assert.match(await summary.innerText(), /Evaluate ProBot/);
   assert.ok(await card.getByLabel(/I confirmed the helper left/).isDisabled());
   await page.getByText(/Saved locally/).waitFor();
   console.log(

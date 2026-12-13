@@ -376,7 +376,37 @@ export function reverse(
         continue;
       }
       const c = current[0]!;
-      if (c.type === 4) {
+      if (op.exceptionRole) {
+        const parent = follows(s, c);
+        if (
+          !parent ||
+          !equalRoom(parent, room(old.target, parent.id)) ||
+          s.threads?.some((t) => t.parent === c.id) ||
+          s.defaults.includes(c.id) ||
+          s.native?.answerRooms?.includes(c.id) ||
+          (s.native?.community && !s.native.onboardingKnown) ||
+          s.roles.length !== old.target.roles.length ||
+          c.permission_overwrites.some(
+            (x) => x.type && !s.members?.some((m) => m.ref === x.id),
+          )
+        ) {
+          skip("Review changed ticket access first.");
+          continue;
+        }
+        run.risks = true;
+        inverse = step(
+          "Restore the original View Channel grant in #" +
+            c.name +
+            " for " +
+            op.exceptionRole,
+          "Undo",
+          {
+            exceptionRole: op.exceptionRole,
+            rooms: prior,
+            beforeRooms: [structuredClone(c)],
+          },
+        );
+      } else if (c.type === 4) {
         const kids = s.rooms.filter((x) => x.parent_id === c.id);
         if (
           kids.length !== prior.length - 1 ||

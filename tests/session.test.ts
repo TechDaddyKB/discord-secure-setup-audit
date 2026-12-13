@@ -462,3 +462,52 @@ test("Only an owner-confirmed execution segment can consume a write once", async
   }
   assert.equal(writes, 1);
 });
+test("A verified repair sends only the selected role overwrite and accepts Discord's empty response", async () => {
+  const { api, state } = mock();
+  state.top = true;
+  const writes: unknown[] = [];
+  const fake: Request = async (path, method, body, reason) => {
+    if (path.endsWith("/threads/active")) return { threads: [] };
+    if (path.includes("/members?"))
+      return [{ user: { id: "owner" }, roles: [] }];
+    if (reason) {
+      writes.push([path, method, body]);
+      return null;
+    }
+    return api(path, method, body);
+  };
+  const { step } = await import("../desktop/plan");
+  const op = step("Fix one ticket", "Change", {
+    exceptionRole: other,
+    rooms: [
+      {
+        id: "333333333333333333",
+        type: 0,
+        name: "ticket",
+        parent_id: "444444444444444444",
+        permission_overwrites: [
+          { type: 0, id: other, allow: "2048", deny: "1024" },
+          { type: 1, id: "private", allow: "1024", deny: "0" },
+        ],
+        policy: "ordinary",
+      },
+    ],
+  });
+  const v = new Visit(fake, guild, false, true);
+  await v.begin();
+  state.reacted = String(state.messages.length);
+  await v.scan(true);
+  const scope = { run: "run", steps: [op] };
+  await v.authorize("approve", "digest", true, scope);
+  state.reacted = String(state.messages.length);
+  assert.ok((await v.authorize("approve", "digest", true, scope)).approved);
+  await v.executeStep(op, "run", []);
+  await assert.rejects(v.executeStep(op, "run", []));
+  assert.deepEqual(writes, [
+    [
+      "/channels/333333333333333333/permissions/" + other,
+      "PUT",
+      { allow: "2048", deny: "1024", type: 0 },
+    ],
+  ]);
+});

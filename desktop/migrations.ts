@@ -1,3 +1,4 @@
+import { repair } from "./exception";
 import { protectedPlan } from "./protections";
 import { dialog, type BrowserWindow } from "electron";
 import { createHash } from "node:crypto";
@@ -234,7 +235,7 @@ export class Migrations {
               if (
                 run.action === "Migration" ||
                 run.action === "Security" ||
-                run.steps.some((x) => x.fix)
+                run.steps.some((x) => x.fix || x.exceptionRole)
               )
                 save(commitResult(p, run));
               if (run.source) {
@@ -250,13 +251,13 @@ export class Migrations {
                 run.state === "Complete" &&
                 (run.action === "Migration" ||
                   run.action === "Security" ||
-                  run.steps.some((x) => x.fix)),
+                  run.steps.some((x) => x.fix || x.exceptionRole)),
             };
           }
           this.clear();
           const live = await v.scan(true);
           let run: Run;
-          if (a.cmd === "plan" || a.cmd === "protect") {
+          if (a.cmd === "plan" || a.cmd === "protect" || a.cmd === "repair") {
             if (
               journal
                 .list()
@@ -271,9 +272,11 @@ export class Migrations {
                 "Resume, recover or stop the previous run before starting another.",
               );
             run =
-              a.cmd === "protect"
-                ? protectedPlan(p, live, lib)
-                : compile(p, live, options.parse(a.options), lib);
+              a.cmd === "repair"
+                ? repair(p, live, options.parse(a.options), lib)
+                : a.cmd === "protect"
+                  ? protectedPlan(p, live, lib)
+                  : compile(p, live, options.parse(a.options), lib);
           } else if (a.cmd === "openKit") {
             const { filePaths } = await dialog.showOpenDialog(win, {
               properties: ["openFile"],
@@ -312,7 +315,7 @@ export class Migrations {
                 if (
                   source.state === "Complete" &&
                   (source.action === "Migration" ||
-                    source.steps.some((x) => x.fix))
+                    source.steps.some((x) => x.fix || x.exceptionRole))
                 )
                   save(commitResult(p, source));
                 return {
@@ -321,7 +324,7 @@ export class Migrations {
                   refresh:
                     source.state === "Complete" &&
                     (source.action === "Migration" ||
-                      source.steps.some((x) => x.fix)),
+                      source.steps.some((x) => x.fix || x.exceptionRole)),
                 };
               }
               journal.save(source);
@@ -356,6 +359,22 @@ export class Migrations {
               }
             }
           }
+          for (const op of run.steps)
+            if (op.exceptionRole) {
+              const c = op.rooms?.[0];
+              if (
+                !c ||
+                !p.draft.rooms.some(
+                  (x) =>
+                    x.type === 4 && x.id === c.parent_id && x.policy === "bot",
+                ) ||
+                (p.layout?.strategy === "Custom Scope" &&
+                  !p.layout.selected.includes("room:" + c.id))
+              )
+                throw Error(
+                  "Check bot management and scope before proceeding.",
+                );
+            }
           this.ticket = { run, owner: v, slot: a.slot, project: hash(p) };
           return {
             review: review(run),
