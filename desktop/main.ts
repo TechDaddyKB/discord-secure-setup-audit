@@ -81,8 +81,37 @@ ipcMain.handle("task", async (event, action, ...args) => {
   }
   if (confirming || visits.busy || closing || closeRequested)
     throw Error("Wait for the current operation.");
-  if (action === "installRules")
-    return library.install(z.number().int().parse(a));
+  if (action === "installRules") {
+    confirming = true;
+    try {
+      await projects.flush();
+      const version = z.number().int().positive().parse(a);
+      return await library.requestInstall(
+        version,
+        () =>
+          visits.active ||
+          closing ||
+          closeRequested ||
+          projects.pendingMigration(),
+        async (detail) =>
+          (
+            await dialog.showMessageBox(win, {
+              type: "question",
+              buttons: ["Later", "Install rules"],
+              defaultId: 0,
+              cancelId: 0,
+              message: "Install security rules v" + version + "?",
+              detail:
+                (existsSync(marker)
+                  ? "Check Server Settings → Members and remove the bot first. An earlier visit may have been interrupted.\n\n"
+                  : "") + detail,
+            })
+          ).response === 1,
+      );
+    } finally {
+      confirming = false;
+    }
+  }
   if (action === "publish") {
     confirming = true;
     try {
@@ -139,6 +168,8 @@ ipcMain.handle("task", async (event, action, ...args) => {
     const result = await visits.scan(
       a === true,
       capture ? previous : undefined,
+      target,
+      days,
     );
     if (target && "server" in result && previous.length)
       projects.pending(target, [snapshot(result.server.id, previous, days)]);
@@ -186,6 +217,10 @@ ipcMain.handle("task", async (event, action, ...args) => {
     z.string().parse(b),
     checkOnly,
     execution,
+    execution || args[8] === true,
+    args[9] === undefined
+      ? undefined
+      : z.strictObject({ slot: z.uuid(), days: lifetime }).parse(args[9]),
   );
   confirming = true;
   try {
@@ -196,9 +231,8 @@ ipcMain.handle("task", async (event, action, ...args) => {
       cancelId: 0,
       message: "Start a temporary visit to server " + v.guild + "?",
       detail:
-        (execution
-          ? "MIGRATION VISIT. Actual changes can be approved separately. "
-          : "Read and review only. ") +
+        v.consent +
+        " " +
         "Only use a bot you created solely for this tool. Administrator can see private rooms and change the server, even in Check Only. We will check membership, message the owner, read settings after verification and remove the bot at the end. " +
         (minutes
           ? "Idle limit: " + minutes + " minutes."
@@ -235,6 +269,7 @@ else
       },
       () => projects.flush(),
       mark,
+      () => migrations.clear(),
     );
     win = new BrowserWindow({
       width: 1250,

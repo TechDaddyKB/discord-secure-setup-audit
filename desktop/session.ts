@@ -60,6 +60,7 @@ export class Visits {
     private notify: (message: string, ending: boolean) => void,
     private flush: () => Promise<void>,
     private marker: (open: boolean) => void,
+    private invalidate: () => void = () => {},
   ) {
     this.timer = new Timer(
       (seconds) =>
@@ -88,6 +89,7 @@ export class Visits {
   async end(): Promise<string> {
     if (this.ending) return this.ending;
     this.timer.stop();
+    this.invalidate();
     const visit = this.current;
     this.current = undefined;
     this.pendingEnd = false;
@@ -130,9 +132,8 @@ export class Visits {
     this.snapshot = undefined;
     this.scanFinished = false;
     return this.run(async () => {
-      const result = await visit.begin();
       this.marker(true);
-      return result;
+      return visit.begin();
     });
   }
   private async run<T>(work: () => Promise<T>) {
@@ -149,9 +150,7 @@ export class Visits {
         return { waiting: e.message };
       const reason =
         e instanceof Error ? e.message : "Discord connection failed.";
-      const cleanup = this.current?.canLeave
-        ? await this.end()
-        : "Check bot membership manually. " + cleanupHelp;
+      const cleanup = await this.end();
       this.current = undefined;
       this.timer.stop();
       throw Error(reason + " " + cleanup);
@@ -160,9 +159,23 @@ export class Visits {
       this.activity();
     }
   }
-  async scan(deep: boolean, previous?: Assignment[]) {
+  async scan(
+    deep: boolean,
+    previous?: Assignment[],
+    slot?: string,
+    days?: number,
+  ) {
     return this.run(async () => {
       const visit = this.current!;
+      if (
+        previous &&
+        (!deep ||
+          this.scanFinished ||
+          !visit.undo ||
+          visit.undo.slot !== slot ||
+          visit.undo.days !== days)
+      )
+        throw Error("Start a new visit to approve that undo snapshot.");
       const labels = new Map<string, string>();
       const server = await visit.scan(deep, labels, previous);
       this.snapshot = server;

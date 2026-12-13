@@ -109,6 +109,7 @@ function App() {
     [remember, persist] = useState(false),
     [check, only] = useState(true),
     [consent, agree] = useState(false);
+  const visitSlot = React.useRef("");
   const [capture, record] = useState(false);
   const [roles, pick] = useState<string[]>([]),
     [busy, wait] = useState(false);
@@ -355,7 +356,7 @@ function App() {
             disabled={busy}
             onClick={() =>
               visitTask(async () => {
-                const slotId = p && !setup ? slot : crypto.randomUUID();
+                const slotId = visitSlot.current;
                 const data = await api.call(
                   "scan",
                   deep,
@@ -820,6 +821,7 @@ function App() {
             secret("");
             const mode = !!locked || check;
             try {
+              visitSlot.current = p && !setup ? slot : crypto.randomUUID();
               const result = await api.call(
                 "connect",
                 token,
@@ -830,6 +832,10 @@ function App() {
                 live,
                 consent,
                 execution,
+                deep,
+                deep && capture
+                  ? { slot: visitSlot.current, days: p?.retention ?? 30 }
+                  : undefined,
               );
               window.scrollTo(0, 0);
               place(result.placement);
@@ -1078,7 +1084,11 @@ function App() {
                   </details>
                 )}
                 <Guided p={p} edit={edit} go={go} />
-                <Updates data={library} update={setLibrary} />
+                <Updates
+                  connected={connected}
+                  data={library}
+                  update={setLibrary}
+                />
                 <details>
                   <summary>Role basics and audit findings</summary>
                   <section>

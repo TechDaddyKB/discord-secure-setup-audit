@@ -101,8 +101,18 @@ test("Phase 3 · reopen encrypted plan after signed update, isolate new risks an
   const available = await store.check(response(next));
   assert.equal(available.current.version, lib.version);
   assert.equal(available.offer?.version, next.payload.version);
-  assert.throws(() => store.install(lib.version));
-  store.install(next.payload.version);
+  await assert.rejects(
+    store.requestInstall(
+      lib.version,
+      () => false,
+      async () => true,
+    ),
+  );
+  await store.requestInstall(
+    next.payload.version,
+    () => false,
+    async () => true,
+  );
   const current = new LibraryStore(path, writeFileSync, pub).state().current;
   const { data } = await unlock(readFileSync(file, "utf8"), pass, false);
   const rows = operations(data, current);
@@ -156,7 +166,11 @@ test("reject tampering, extra code, downgrade, unsupported engines, interrupted 
   ).toString("base64");
   assert.throws(() => verified(newer, pub), /Update the app/);
   await store.check(response(good));
-  store.install(good.payload.version);
+  await store.requestInstall(
+    good.payload.version,
+    () => false,
+    async () => true,
+  );
   for (const data of [
     bad,
     newer,
@@ -176,7 +190,13 @@ test("reject tampering, extra code, downgrade, unsupported engines, interrupted 
     pub,
   );
   await interrupted.check(response(good));
-  assert.throws(() => interrupted.install(good.payload.version));
+  await assert.rejects(
+    interrupted.requestInstall(
+      good.payload.version,
+      () => false,
+      async () => true,
+    ),
+  );
   assert.deepEqual(interrupted.state().current, lib);
 });
 test("timeouts, role and personal precedence, implicit rights, thread visibility and owner bypass", () => {
@@ -364,4 +384,62 @@ test("10,000 fictional members agree across access previews and batch evaluation
       assert.equal(result.value & (view | send), expected, "member " + i);
     }
   }
+});
+
+test("verified rules wait for recovery and fresh owner approval even across a dialog", async () => {
+  const offer = signed();
+  const version = offer.payload.version;
+  let saves = 0,
+    blocked = true;
+  const store = new LibraryStore(
+    "",
+    () => {
+      saves++;
+    },
+    pub,
+  );
+  await store.check(response(offer));
+  await assert.rejects(
+    store.requestInstall(
+      version,
+      () => blocked,
+      async () => assert.fail(),
+    ),
+    /recovery/,
+  );
+  blocked = false;
+  await store.requestInstall(
+    version,
+    () => blocked,
+    async () => false,
+  );
+  await assert.rejects(
+    store.requestInstall(
+      version,
+      () => blocked,
+      async () => {
+        blocked = true;
+        return true;
+      },
+    ),
+    /again/,
+  );
+  assert.equal(saves, 0);
+  assert.equal(store.state().offer?.version, version);
+  assert.equal(store.state().current.version, lib.version);
+  blocked = false;
+  await store.requestInstall(
+    version,
+    () => blocked,
+    async (changes) => changes === offer.payload.changes,
+  );
+  assert.equal(saves, 1);
+  assert.equal(store.state().current.version, version);
+  await assert.rejects(
+    store.requestInstall(
+      version,
+      () => false,
+      async () => true,
+    ),
+  );
 });

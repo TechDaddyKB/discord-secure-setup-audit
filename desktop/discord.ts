@@ -134,8 +134,27 @@ export class Visit {
     readonly guild: string,
     readonly checkOnly = true,
     readonly execution = false,
+    readonly deep = execution,
+    readonly undo?: Readonly<{ slot: string; days: number }>,
   ) {
+    if (!deep && (execution || undo))
+      throw Error("This visit requires a deep audit.");
     if (!/^\d{16,21}$/.test(guild)) throw Error("Use the server ID.");
+  }
+  get consent() {
+    return (
+      (this.deep
+        ? "Deep audit. Read settings, roles, member names, IDs and role assignments. "
+        : "Read server settings and roles only. ") +
+      (this.undo
+        ? "Save an encrypted undo snapshot of human member IDs and roles for " +
+          this.undo.days +
+          " days. "
+        : "No separate full member undo snapshot. ") +
+      (this.execution
+        ? "Migration visit. Only separately approved changes can run."
+        : "No changes to server settings.")
+    );
   }
   private async memberships(): Promise<Guild[]> {
     const list = await this.api("/users/@me/guilds?limit=200");
@@ -243,12 +262,7 @@ export class Visit {
     const placement = await this.check();
     if (this.challenge || this.verified)
       throw Error("A visit is already active.");
-    const label = await this.ask(
-      this.execution
-        ? "Approve a deep scan for a migration visit. Only separately approved changes can run."
-        : "Approve reading server settings and roles for this temporary visit. No changes to server settings.",
-      "visit",
-    );
+    const label = await this.ask(this.consent, "visit");
     return { placement, label };
   }
   private async confirm(digest: string) {
@@ -340,6 +354,8 @@ export class Visit {
     labels?: Map<string, string>,
     previous?: Assignment[],
   ): Promise<Server> {
+    if (this.ended || (deep && !this.deep))
+      throw Error("Start a new visit to approve a deep audit.");
     if (!this.verified) {
       await this.confirm("visit");
       this.verified = true;

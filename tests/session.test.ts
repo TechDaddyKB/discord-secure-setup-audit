@@ -6,7 +6,7 @@ import { generate } from "../src/templates";
 import { sync, follows } from "../src/model";
 const guild = "111111111111111111",
   other = "222222222222222222";
-function mock() {
+function mock(invalidate?: () => void) {
   const state = {
     guilds: [{ id: guild, name: "River Club" }],
     owner: "owner",
@@ -100,6 +100,7 @@ function mock() {
     (open) => {
       marked = open;
     },
+    invalidate,
   );
   return {
     api,
@@ -255,7 +256,10 @@ test("timer warns before leaving, can be extended and can be disabled", (t) => {
 });
 test("idle expiry saves and removes the bot even during connected planning", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1 });
-  const { api, state, visits, notices, saves } = mock();
+  let invalidated = false;
+  const { api, state, visits, notices, saves } = mock(() => {
+    invalidated = true;
+  });
   await visits.start(new Visit(api, guild), 1, true);
   state.reacted = "1";
   await visits.scan(false);
@@ -266,6 +270,7 @@ test("idle expiry saves and removes the bot even during connected planning", asy
   assert.equal(saves(), 1);
   assert.equal(state.deleted.length, 1);
   assert.match(notices.at(-1)!, /verified/);
+  assert.ok(invalidated);
 });
 test("Discord transport respects retry_after and omits JSON headers on an empty DELETE", async (t) => {
   let count = 0;
@@ -386,7 +391,7 @@ test("deep visits match personal rules without exporting usernames, raw IDs or p
       ];
     return api(path, method, body);
   };
-  await visits.start(new Visit(fixture, guild), 0, false);
+  await visits.start(new Visit(fixture, guild, true, false, true), 0, false);
   state.reacted = "1";
   const result = await visits.scan(true);
   assert.ok("server" in result);
@@ -437,7 +442,7 @@ test("Only an owner-confirmed execution segment can consume a write once", async
     [false, false],
     [false, true],
   ]) {
-    const v = new Visit(fake, guild, only, execution);
+    const v = new Visit(fake, guild, only, execution, true);
     await v.begin();
     state.reacted = String(state.messages.length);
     await v.scan(true);
@@ -538,4 +543,77 @@ test("migration writes surface Discord rate limits without automatic replay", as
     /Discord returned 429/,
   );
   assert.equal(attempts, 1);
+});
+
+test("settings-only consent cannot expand into a member audit", async () => {
+  const { state, api, visits } = mock();
+  await visits.start(new Visit(api, guild), 15, true);
+  assert.match(state.messages[0], /settings and roles only/);
+  state.reacted = "1";
+  await visits.scan(false);
+  await assert.rejects(visits.scan(true), /approve a deep audit/);
+  assert.ok(!state.reads.some((path) => path.includes("/members?")));
+});
+
+test("undo consent binds the initial deep scan, project and days", async () => {
+  for (const choice of [
+    undefined,
+    { slot: "other", days: 7 },
+    { slot: "project", days: 30 },
+  ]) {
+    const { state, api, visits } = mock();
+    const v = new Visit(api, guild, true, false, true, choice);
+    await visits.start(v, 15, true);
+    assert.match(state.messages[0], /Deep audit/);
+    if (choice) assert.ok(state.messages[0].includes(choice.days + " days"));
+    state.reacted = "1";
+    await assert.rejects(
+      visits.scan(true, [], "project", 7),
+      /approve that undo/,
+    );
+    assert.ok(!state.reads.some((path) => path.includes("/members?")));
+  }
+  const { state, api, visits } = mock();
+  await visits.start(
+    new Visit(
+      async (path, ...rest) =>
+        path.includes("/members?")
+          ? [{ user: { id: guild, username: "fixture" }, roles: [] }]
+          : api(path, ...rest),
+      guild,
+      true,
+      false,
+      true,
+      { slot: "project", days: 7 },
+    ),
+    15,
+    true,
+  );
+  state.reacted = "1";
+  const rows: import("../desktop/records").Assignment[] = [];
+  await visits.scan(true, rows, "project", 7);
+  assert.equal(rows.length, 1);
+  await assert.rejects(
+    visits.scan(true, [], "project", 7),
+    /approve that undo/,
+  );
+});
+
+test("start is marked before network and failed removal discards pending previews", async () => {
+  let cleared = 0;
+  const { state, api, visits, marked } = mock(() => cleared++);
+  state.dmFails = state.stillPresent = true;
+  await assert.rejects(
+    visits.start(
+      new Visit(async (...args) => {
+        assert.ok(marked());
+        return api(...args);
+      }, guild),
+      15,
+      true,
+    ),
+    /DM blocked.*unconfirmed/,
+  );
+  assert.ok(marked());
+  assert.equal(cleared, 1);
 });

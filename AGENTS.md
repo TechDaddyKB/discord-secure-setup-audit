@@ -33,3 +33,5 @@ This is a Tech Daddy Digital desktop companion for first-time Discord owners. Ke
 - Phase 11.2 rates only the exact provider job observed. Keep app, private book and public recipes aligned with tests/handoff.test.ts. Never promote simulations or owner reports to live evidence. Recheck separate ticket authors, helper and closure after changes.
 
 - Phase 11.3 keeps rehearsals offline. Run tests/first-owner.mjs through the packaged suite. Keep automated results separate from human comprehension and assistive technology evidence. Human walkthroughs are optional and never implied by an automated pass. Record participant observations only in private, anonymized form.
+
+- Phase 11.4 binds deep audit and one-time undo scope at visit creation. Keep both prompts consistent. Clear previews on every exit. Never install new rules across an unfinished journal. Reopen independent review for material pilot findings. Offline package fixtures cannot certify real releases.

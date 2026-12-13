@@ -29,6 +29,19 @@ function read(file: string) {
   if (statSync(file).size > 64000000) throw Error("Recovery file too large.");
   return readFileSync(file, "utf8");
 }
+// Bind a completion receipt to the encrypted bytes. Any new checkpoint
+// invalidates it, even after a crash or when the project is locked.
+export function migrationPending(dir: string) {
+  return readdirSync(dir)
+    .filter((n) => n.endsWith(".run"))
+    .some((n) => {
+      const path = join(dir, n);
+      return (
+        !existsSync(path + ".closed") ||
+        read(path + ".closed") !== hash(read(path))
+      );
+    });
+}
 export class Journal {
   private key: Buffer;
   constructor(
@@ -54,6 +67,13 @@ export class Journal {
     const value = box.parse(JSON.parse(read(this.path(id))));
     return JSON.parse(decrypt(this.key, value, "run:" + id).toString());
   }
+  certify(run: Run) {
+    if (run.state !== "Complete" && !run.state.startsWith("Stopped")) return;
+    const path = this.path(run.id);
+    if (hash(this.load(run.id)) !== hash(run))
+      throw Error("Reopen migration history.");
+    this.write(path + ".closed", hash(read(path)));
+  }
   save(run: Run) {
     const path = this.path(run.id);
     const raw = JSON.stringify(
@@ -64,6 +84,7 @@ export class Journal {
     this.write(path, raw);
     if (hash(this.load(run.id)) !== hash(run))
       throw Error("Cannot verify recovery journal.");
+    this.certify(run);
   }
   backup(run: Run, live: Server) {
     const file = this.path(run.id) + ".before";

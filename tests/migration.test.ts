@@ -45,6 +45,7 @@ import {
 import { execute, status, review, type Port } from "../desktop/runner";
 import {
   Journal,
+  migrationPending,
   rescue,
   kitData,
   reverse,
@@ -832,4 +833,32 @@ test("Two fictional ticket authors stay separate during repair, fresh intake and
   check(fresh);
   check(repaired);
   check(misplaced);
+});
+
+test("unfinished and restored checkpoints defer updates across locked projects", (t) => {
+  const { s, p } = fixture();
+  move(p);
+  const run = compile(p, s, opts(p, 2), lib);
+  const dir = mkdtempSync(join(tmpdir(), "wait-")),
+    key = randomBytes(32),
+    id = randomUUID();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const journal = new Journal(dir, id, key, writeFileSync);
+  assert.equal(migrationPending(dir), false);
+  run.state = "Paused";
+  journal.save(run);
+  const path = join(dir, id + "." + run.id + ".run"),
+    old = readFileSync(path);
+  assert.ok(migrationPending(dir));
+  const reopened = new Journal(dir, id, key, writeFileSync);
+  const previous = reopened.load(run.id);
+  previous.state = "Stopped · keep completed changes.";
+  reopened.save(previous);
+  assert.equal(migrationPending(dir), false);
+  rmSync(path + ".closed");
+  assert.ok(migrationPending(dir));
+  reopened.certify(reopened.load(run.id));
+  assert.equal(migrationPending(dir), false);
+  writeFileSync(path, old);
+  assert.ok(migrationPending(dir));
 });

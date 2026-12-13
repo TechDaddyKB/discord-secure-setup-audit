@@ -30,9 +30,11 @@ export type Props = {
   edit: (fn: (p: Project) => void) => void;
 };
 export function Updates({
+  connected,
   data,
   update,
 }: {
+  connected: boolean;
   data: LibraryState;
   update: (d: LibraryState) => void;
 }) {
@@ -58,7 +60,12 @@ export function Updates({
             New high or critical risks pause affected work. Your plans, prior
             reports and Discord stay as they are.
           </p>
+          <p>
+            It’s safe to wait. Finish, recover or safely stop all migrations and
+            end your visit first. A paused run needs its original rules.
+          </p>
           <button
+            disabled={connected}
             onClick={async () => {
               try {
                 update(
@@ -73,7 +80,8 @@ export function Updates({
           </button>
           {failed && (
             <p role="alert">
-              Install failed. Your current rules are still active.
+              Rules unchanged. Check for unfinished visits or migrations. Open
+              older migration projects and try again.
             </p>
           )}
         </>
