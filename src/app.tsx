@@ -2,24 +2,17 @@ import { Security, Queue, Updates } from "./Security";
 import { report, operations, scope } from "./audits";
 import type { LibraryState } from "./catalog";
 import type { Placement } from "../desktop/discord";
-import { assess } from "./review";
+
 import { Files } from "./Files";
 import { checkpoint, log, track } from "./transfer";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  access,
-  changeRule,
-  view,
-  send,
-  history,
-  sync,
-  follows,
-  rules,
-  external,
-  type Project,
-  type Server,
-} from "./model";
+import type { Project, Server } from "./model";
+import { Guided } from "./Guided";
+import { Editor } from "./Editor";
+import { LayoutCompare, ReviewChange } from "./Compare";
+import { accept, impact } from "./changes";
+import { decide } from "./layout";
 import { generate, memberships, templates } from "./templates";
 declare global {
   interface Window {
@@ -78,6 +71,7 @@ function App() {
     [preview, setPreview] = useState<string[]>([]);
   const [newPass, typePassword] = useState("");
   const [original, rememberOriginal] = useState<Project>();
+  const [proposal, propose] = useState<Project>();
   const [p, set] = useState<Project>(),
     [tab, go] = useState("Guided"),
     [msg, say] = useState(""),
@@ -232,14 +226,27 @@ function App() {
     if (recovery) setRecovery("active");
     id(uid);
   }
-  function edit(fn: (x: Project) => void) {
+  function commit(x: Project, confirmed = false) {
     if (!p) return;
-    const x = structuredClone(p);
-    fn(x);
+    accept(p, x, confirmed, confirmed);
     track(p, x);
     rememberOriginal(undefined);
     say("");
     set(x);
+    propose(undefined);
+  }
+  function edit(fn: (x: Project) => void) {
+    if (!p) return;
+    const x = structuredClone(p);
+    try {
+      fn(x);
+      const result = impact(p, x);
+      if (result.outside.length || result.exposed.length || result.review)
+        propose(x);
+      else commit(x);
+    } catch (e) {
+      say(e instanceof Error ? e.message : "Check your selection.");
+    }
   }
   function toggle(v: string[], k: string) {
     return v.includes(k) ? v.filter((x) => x !== k) : [...v, k];
@@ -831,7 +838,7 @@ function App() {
                 start(
                   generate(
                     "Lantern Club",
-                    ["Gaming Community"],
+                    ["General Community"],
                     "Verified",
                     false,
                     true,
@@ -955,12 +962,29 @@ function App() {
             {(tab === "Project" ||
               (tab === "Guided" && recoveryState === "offer")) &&
               recovery}
-            <nav>
+            {proposal && (
+              <ReviewChange
+                before={p}
+                next={proposal}
+                commit={(x) => commit(x, true)}
+                cancel={(skip) => {
+                  propose(undefined);
+                  say("Draft unchanged.");
+                  if (skip)
+                    edit((x) => {
+                      for (const key of proposal.layout?.done ?? [])
+                        if (!p.layout?.done.includes(key))
+                          decide(x, key, "skip");
+                    });
+                }}
+              />
+            )}
+            <nav className="view-tabs">
               {[
                 "Guided",
-                "Security audit",
                 "Visual editor",
                 "Compare",
+                "Security audit",
                 "Membership",
                 "Messages",
                 "Project",
@@ -972,32 +996,38 @@ function App() {
             </nav>
             {tab === "Guided" && (
               <>
-                <section>
-                  <h2>1. Start with roles</h2>
-                  <p>
-                    A role is a set of keys. People can hold several. A category
-                    sets rules for its rooms. A synced room follows changes to
-                    those rules. Administrator bypasses private room locks.
-                  </p>
-                  <h2>2. Review these findings</h2>
-                  <p>
-                    These checks are suggestions. A role is only as safe as the
-                    people and bots who can hand it out.
-                  </p>
-                  <Updates data={library} update={setLibrary} />
-                  <button onClick={() => go("Security audit")}>
-                    Check role purposes and access
-                  </button>
-                  {report(p, s, lib, "Draft").findings.map((x, i) => (
-                    <article key={i}>{x}</article>
-                  ))}
-                  <button
-                    className="primary"
-                    onClick={() => go("Visual editor")}
-                  >
-                    Review rooms and roles →
-                  </button>
-                </section>
+                <Guided p={p} edit={edit} go={go} />
+                <Updates data={library} update={setLibrary} />
+                <details>
+                  <summary>Role basics and audit findings</summary>
+                  <section>
+                    <h2>1. Start with roles</h2>
+                    <p>
+                      A role is a set of keys. People can hold several. A
+                      category sets rules for its rooms. A synced room follows
+                      changes to those rules. Administrator bypasses private
+                      room locks.
+                    </p>
+                    <h2>2. Review these findings</h2>
+                    <p>
+                      These checks are suggestions. A role is only as safe as
+                      the people and bots who can hand it out.
+                    </p>
+
+                    <button onClick={() => go("Security audit")}>
+                      Check role purposes and access
+                    </button>
+                    {report(p, s, lib, "Draft").findings.map((x, i) => (
+                      <article key={i}>{x}</article>
+                    ))}
+                    <button
+                      className="primary"
+                      onClick={() => go("Visual editor")}
+                    >
+                      Review rooms and roles →
+                    </button>
+                  </section>
+                </details>
                 <section>
                   <h2>AutoMod</h2>
                   {choose(
@@ -1032,13 +1062,7 @@ function App() {
               />
             )}
             {tab === "Visual editor" && (
-              <Editor
-                s={s}
-                locked={locked}
-                edit={edit}
-                roles={roles}
-                pick={pick}
-              />
+              <Editor p={p} go={go} edit={edit} roles={roles} pick={pick} />
             )}
             {tab === "Compare" && (
               <section>
@@ -1048,6 +1072,7 @@ function App() {
                   overrides separately. Create a fresh room if the move exposes
                   old conversations.
                 </p>
+                <LayoutCompare p={p} edit={edit} go={go} live={snapshot} />
                 <Queue
                   p={p}
                   lib={lib}
@@ -1124,16 +1149,14 @@ function App() {
                       Confirm proposal for review only
                     </button>
                   )}
-                {assess(p.base, s, snapshot ?? p.base).map((x) => (
-                  <p key={x.id}>
-                    {x.name} · {x.result}
-                  </p>
-                ))}
                 {!locked && (
                   <button
                     onClick={() => {
                       if (confirm("Discard all room and permission edits?"))
-                        edit((x) => (x.draft = structuredClone(x.base)));
+                        edit((x) => {
+                          x.draft = structuredClone(x.base);
+                          delete x.layout;
+                        });
                     }}
                   >
                     Restore starting layout
@@ -1249,281 +1272,6 @@ function App() {
           </>
         )}
       </main>
-    </>
-  );
-}
-type Props = {
-  s: Server;
-  locked: boolean;
-  edit: (fn: (x: Project) => void) => void;
-  roles: string[];
-  pick: (ids: string[]) => void;
-};
-function Editor({ s, locked, edit, roles, pick }: Props) {
-  const [newCat, category] = useState(""),
-    [newRole, roleName] = useState("");
-  const cats = s.rooms.filter((c) => c.type === 4);
-  return (
-    <>
-      <section>
-        <h2>Try a combination of roles</h2>
-        <p>
-          Everyone is included. A role that allows access can win over another
-          role that denies it. These estimates exclude personal overrides and
-          owner access.
-        </p>
-        {s.roles
-          .filter((r) => r.id !== s.id)
-          .map((r) => (
-            <div key={r.id}>
-              {tick(
-                r.name + (r.managed ? " · managed" : ""),
-                roles.includes(r.id),
-                (v) =>
-                  pick(
-                    v ? [...roles, r.id] : roles.filter((id) => id !== r.id),
-                  ),
-              )}
-            </div>
-          ))}
-        {s.members && (
-          <p>
-            {
-              s.members.filter((m) => roles.every((id) => m.roles.includes(id)))
-                .length
-            }{" "}
-            sampled members hold at least these roles.
-          </p>
-        )}
-      </section>
-      {!locked && (
-        <details>
-          <summary>Add categories, roles and rooms</summary>
-          <label>
-            New private category{" "}
-            <input
-              maxLength={80}
-              value={newCat}
-              onChange={(e) => category(e.target.value)}
-            />
-          </label>
-          <button
-            disabled={!newCat.trim()}
-            onClick={() => {
-              edit((x) =>
-                x.draft.rooms.push({
-                  id: crypto.randomUUID(),
-                  name: newCat,
-                  type: 4,
-                  parent_id: null,
-                  policy: "ordinary",
-                  permission_overwrites: [
-                    { id: s.id, type: 0, allow: "0", deny: "1024" },
-                  ],
-                }),
-              );
-              category("");
-            }}
-          >
-            Add category
-          </button>
-          <label>
-            New role{" "}
-            <input
-              maxLength={80}
-              value={newRole}
-              onChange={(e) => roleName(e.target.value)}
-            />
-          </label>
-          <button
-            disabled={!newRole.trim()}
-            onClick={() => {
-              edit((x) =>
-                x.draft.roles.push({
-                  id: crypto.randomUUID(),
-                  name: newRole,
-                  managed: false,
-                  permissions: "0",
-                  purpose: [],
-                  position: 1,
-                }),
-              );
-              roleName("");
-            }}
-          >
-            Add role without extra permissions
-          </button>
-          <p>
-            Open Security audit to confirm purposes and review who can hand out
-            each role.
-          </p>
-        </details>
-      )}
-      <div className="grid">
-        {[...cats, undefined].map((cat) => (
-          <section key={cat?.id ?? "loose"}>
-            <h2>{cat?.name ?? "Uncategorized"}</h2>
-            {cat && !locked && (
-              <>
-                {choose(
-                  "Category rules",
-                  cat.policy,
-                  [
-                    "ordinary",
-                    ...(s.onboarding &&
-                    !cats.some((c) => c.id !== cat.id && c.policy === "entry")
-                      ? ["entry"]
-                      : []),
-                    "bot",
-                  ],
-                  (v) =>
-                    edit((x) => {
-                      x.draft.rooms.find((r) => r.id === cat.id)!.policy =
-                        v as typeof cat.policy;
-                    }),
-                )}
-                {cat.policy === "ordinary" && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget,
-                        n = String(new FormData(form).get("room")).trim();
-                      if (n) {
-                        edit((x) =>
-                          x.draft.rooms.push({
-                            ...structuredClone(cat),
-                            id: crypto.randomUUID(),
-                            parent_id: cat.id,
-                            name: n,
-                            type: 0,
-                          }),
-                        );
-                        form.reset();
-                      }
-                    }}
-                  >
-                    <label>
-                      New text room{" "}
-                      <input name="room" maxLength={90} required />
-                    </label>
-                    <button>Add synced room</button>
-                  </form>
-                )}
-                <details>
-                  <summary>Edit category access</summary>
-                  <p>
-                    Synced rooms change together. Review older exceptions
-                    individually.
-                  </p>
-                  {s.roles.map((r) => (
-                    <article key={r.id}>
-                      <b>{r.name}</b>
-                      {(
-                        [
-                          ["View", view],
-                          ["Post", send],
-                          ["Read history", history],
-                          ["External apps", external],
-                        ] as const
-                      ).map(([label, bit]) => {
-                        const rule = cat.permission_overwrites.find(
-                          (x) => !x.type && x.id === r.id,
-                        );
-                        return (
-                          <div key={label}>
-                            {choose(
-                              label,
-                              BigInt(rule?.allow ?? 0) & bit
-                                ? "Allow"
-                                : BigInt(rule?.deny ?? 0) & bit
-                                  ? "Deny"
-                                  : "Inherit",
-                              ["Inherit", "Allow", "Deny"],
-                              (choice) =>
-                                edit((x) => {
-                                  const dest = x.draft.rooms.find(
-                                    (c) => c.id === cat.id,
-                                  )!;
-                                  const children = x.draft.rooms.filter(
-                                    (c) =>
-                                      c.parent_id === cat.id &&
-                                      rules(c) === rules(dest),
-                                  );
-                                  changeRule(dest, r.id, bit, choice);
-                                  if (dest.policy === "ordinary")
-                                    for (const c of children)
-                                      sync(x.draft, c, dest);
-                                }),
-                            )}
-                          </div>
-                        );
-                      })}
-                    </article>
-                  ))}
-                </details>
-              </>
-            )}
-            {s.rooms
-              .filter((c) => c.type !== 4 && follows(s, c)?.id === cat?.id)
-              .map((c) => {
-                const bits = access(s, c, roles);
-                return (
-                  <article key={c.id}>
-                    <strong>#{c.name}</strong>
-                    <p>
-                      {bits & view
-                        ? bits & send
-                          ? "Can post"
-                          : "Can view"
-                        : "Hidden"}
-                      {bits & history ? " · Can read history" : ""}
-                    </p>
-                    <small>
-                      {cat && rules(c) === rules(cat)
-                        ? "Synced"
-                        : "Review separate rules"}
-                    </small>
-                    {!locked && cat?.policy !== "bot" && (
-                      <label>
-                        Move and sync{" "}
-                        <select
-                          value=""
-                          onChange={(e) => {
-                            const dest = cats.find(
-                              (d) => d.id === e.target.value,
-                            );
-                            if (
-                              dest &&
-                              confirm(
-                                "Replace individual rules in this draft? Check Compare for newly visible history.",
-                              )
-                            )
-                              edit((x) =>
-                                sync(
-                                  x.draft,
-                                  x.draft.rooms.find((y) => y.id === c.id)!,
-                                  dest,
-                                ),
-                              );
-                          }}
-                        >
-                          <option value="">Choose category…</option>
-                          {cats
-                            .filter((d) => d.policy === "ordinary")
-                            .map((d) => (
-                              <option key={d.id} value={d.id}>
-                                {d.name}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                    )}
-                  </article>
-                );
-              })}
-          </section>
-        ))}
-      </div>
     </>
   );
 }

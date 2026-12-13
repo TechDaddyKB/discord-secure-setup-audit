@@ -97,6 +97,7 @@ export function generate(
   changeRule(staff, "Moderator", view, "Allow");
   add("staff-chat", staff);
   if (example) {
+    add("announcements", main);
     const c = add("old-reports", main);
     sync(s, c, main);
     c.permission_overwrites = structuredClone(staff.permission_overwrites);

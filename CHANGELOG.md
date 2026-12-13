@@ -6,6 +6,12 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 5 guided reorganization
+
+- Start in Guided and keep one draft across Visual editor and Compare. Choose a strategy, skip a question or revisit a decision.
+- Move and sync rooms by dragging or choosing a category. Review access, shared dependencies, new readers and the option to start with an empty room.
+- Ask before widening a selection. Resolve later Discord changes individually while dependent work stays on hold. Server changes remain disabled.
+
 ## Phase 4 portable projects and recovery
 
 - Choose a shareable plan, a portable project or a full recovery backup. Preview the shared contents and customize three privacy profiles.

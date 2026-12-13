@@ -174,6 +174,9 @@ try {
     .filter({ hasText: "#old-reports" })
     .getByRole("combobox")
     .selectOption({ label: "Community" });
+  await page.getByLabel(/I understand who could read/).check();
+  await page.getByRole("button", { name: "Keep proposed change" }).click();
+
   await compare(page);
   await stop();
   const path = join(

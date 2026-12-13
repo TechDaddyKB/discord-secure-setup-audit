@@ -184,3 +184,107 @@ fieldset label {
 summary {
   color: var(--accent);
 }
+.view-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #071124;
+  padding: 10px 0;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+.view-tabs button {
+  padding: 7px 10px;
+}
+html {
+  scroll-padding-top: 115px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) minmax(310px, 1.15fr);
+  gap: 14px;
+  align-items: start;
+}
+.tree {
+  max-height: 78vh;
+  overflow: auto;
+  position: sticky;
+  top: 110px;
+}
+.tree article {
+  padding: 10px 12px;
+  margin: 6px 0;
+}
+.tree article[draggable="true"] {
+  cursor: grab;
+}
+.tree label,
+.tree select {
+  font-size: 14px;
+  padding: 4px;
+}
+.branch {
+  width: 100%;
+  text-align: left;
+  margin-top: 10px;
+  font-weight: bold;
+}
+.drop {
+  outline: 2px dashed var(--accent);
+  background: #12313c;
+}
+.scope-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  max-height: 42vh;
+  overflow: auto;
+  gap: 10px;
+}
+.scope-list .child {
+  padding-left: 20px;
+}
+.plan-tree p {
+  padding-left: 12px;
+  margin: 6px 0;
+}
+.plan-tree .change {
+  border-left: 3px solid var(--accent);
+  color: white;
+}
+.plan-tree div {
+  margin-top: 16px;
+}
+.planner fieldset {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+dialog {
+  width: min(92vw, 720px);
+  max-height: 88vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: #0e1b30;
+  color: inherit;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--accent);
+}
+dialog::backdrop {
+  background: #020815d9;
+}
+dialog .row {
+  position: sticky;
+  bottom: -24px;
+  background: #0e1b30;
+  padding: 14px 0;
+}
+@media (max-width: 740px) {
+  .workspace {
+    display: block;
+  }
+  .tree {
+    position: static;
+    max-height: 56vh;
+  }
+}
