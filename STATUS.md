@@ -8,7 +8,7 @@ These are internal milestones. Passing a fixture test does not establish Discord
 | 2 Temporary visit | Owner-verified temporary visits, placement recheck, interruption detection, idle warning, scoped proposal review and verified leave. Standard scan exercised on a practice server | Recheck against future execution and recovery paths in phase 7 |
 | 3 Permissions | Role purposes and assignment evidence, current, potential and hypothetical access, personal exceptions, active thread and timeout simulation, linked policies, signed rules and selective review | Fictional checks passed. Confirm real-world coverage and scale during phase 11 |
 | 4 Projects | Passphrase-protected review, portable and full files, private mappings, three-way suggestion review, configuration history, separately encrypted expiring undo records | Live execution and undo belong to phase 7 |
-| 5 Editor | Guided, visual and comparison views, draft role and room creation, basic conflict detection | Scope strategies, drift review UI, role editing and fresh-channel alternative |
+| 5 Editor | Four audit-guided strategies, shared draft, category and role settings, drag or menu moves, comparison, explicit scope expansion, empty-room alternative and selective conflict review | Draft only. Live changes belong to phase 7 |
 | 6 Templates | Thirteen combinable activity presets and four membership choices | Full module policies, onboarding validation and advanced questionnaire |
 | 7 Execution | No server writes enabled | Verified plan execution, pilot, batches, maintenance kit, selective recovery, migration and setup |
 | 8 Security | Native flags, AutoMod inventory and profile advice | Rule reconciliation, approved native changes, manual guides |

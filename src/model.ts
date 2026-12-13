@@ -120,8 +120,25 @@ export const sent = z.object({
   original: plan,
   ids: z.array(z.tuple([id, id])),
 });
+export const strategies = [
+  "Secure My Existing Layout",
+  "Organize and Secure",
+  "Complete Redesign",
+  "Custom Scope",
+] as const;
+const layout = z.object({
+  strategy: z.enum(strategies),
+  selected: z.array(z.string()),
+  skipped: z.array(z.string()),
+  done: z.array(z.string()),
+  template: name,
+  audience: id,
+  voice: z.boolean(),
+  focus: id.optional(),
+});
 export const project = fields
   .extend({
+    layout: layout.optional(),
     review: invitation.optional(),
     proposedPolicies: fields.shape.policies,
     sent: z.array(sent).optional(),

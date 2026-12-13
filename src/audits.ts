@@ -135,6 +135,17 @@ export function operations(p: Project, lib: Library, live?: Server) {
     )
       row.blocked.push("Unmatched personal exception. Run a deep scan.");
   }
+  const roleDrift = (id: string) => {
+    const a = base.roles.find((r) => r.id === id),
+      b = live?.roles.find((r) => r.id === id);
+    return (
+      live &&
+      (a?.permissions !== b?.permissions ||
+        a?.name !== b?.name ||
+        a?.managed !== b?.managed ||
+        a?.position !== b?.position)
+    );
+  };
   const roleChanges = new Set<string>();
   for (const r of s.roles) {
     const old = base.roles.find((x) => x.id === r.id);
@@ -157,11 +168,7 @@ export function operations(p: Project, lib: Library, live?: Server) {
         c.permission_overwrites.some((x) => x.id === r.id || x.type)
       )
         missing(row, c, s);
-    if (
-      live &&
-      live.roles.find((x) => x.id === r.id)?.permissions !== old?.permissions
-    )
-      row.blocked.push("Server edit · role changed");
+    if (roleDrift(r.id)) row.blocked.push("Server edit · role changed");
   }
   for (const c of s.rooms) {
     const old = base.rooms.find((x) => x.id === c.id);
@@ -213,11 +220,7 @@ export function operations(p: Project, lib: Library, live?: Server) {
         if (roleChanges.has(r.id)) row.dependencies.push("role:" + r.id);
         if (BigInt(r.permissions) & ~known)
           row.blocked.push("Unknown permission for " + r.name);
-        if (
-          live &&
-          live.roles.find((x) => x.id === r.id)?.permissions !==
-            base.roles.find((x) => x.id === r.id)?.permissions
-        )
+        if (roleDrift(r.id))
           row.blocked.push("Server edit · relevant role changed");
       }
     }
@@ -228,12 +231,21 @@ export function operations(p: Project, lib: Library, live?: Server) {
         if (
           now?.parent_id !== was?.parent_id ||
           now?.name !== was?.name ||
+          now?.type !== was?.type ||
+          now?.incomplete ||
           (now && was && rules(now) !== rules(was))
         )
           row.blocked.push("Server edit · room or category changed");
       }
   }
   for (const row of rows) {
+    if (
+      p.layout?.strategy === "Custom Scope" &&
+      (!p.layout.selected.includes(row.id) ||
+        (row.id.startsWith("role:") &&
+          s.rooms.some((c) => !p.layout!.selected.includes("room:" + c.id))))
+    )
+      row.blocked.push("Outside custom scope. Review the selection in Guided.");
     if (previous && previous.version > lib.version)
       row.blocked.push("This plan needs a newer security library");
     for (const rule of lib.rules)

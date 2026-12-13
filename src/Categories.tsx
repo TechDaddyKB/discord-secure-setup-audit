@@ -16,7 +16,7 @@ import {
 } from "./policy";
 import { sensitive } from "./roles";
 
-function Settings({
+export function Settings({
   p,
   room,
   update,

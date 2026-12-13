@@ -67,6 +67,9 @@ export async function exchange({
     .filter({ hasText: "#" + outgoing.draft.rooms.at(-1).name })
     .getByRole("combobox")
     .selectOption(cat.id);
+  await page.getByLabel(/I understand who could read/).check();
+  await page.getByRole("button", { name: "Keep proposed change" }).click();
+
   await button("Project").click();
   assert.equal(await page.getByLabel("Bot token", { exact: true }).count(), 0);
   await page.getByLabel("Review comments").fill("Please review uploads.");
