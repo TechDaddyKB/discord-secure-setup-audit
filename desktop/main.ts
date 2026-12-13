@@ -65,8 +65,19 @@ ipcMain.handle("task", async (event, action, ...args) => {
     if (action === "connect") {
       if (visit) throw Error("End your previous visit first.");
       minutes = z.number().int().min(0).max(1440).parse(c);
-      if (d) atomic(pref, JSON.stringify(minutes));
       const v = new Visit(client(a), b);
+      const choice = await dialog.showMessageBox(win, {
+        type: "warning",
+        buttons: ["Cancel", "Contact Discord"],
+        defaultId: 0,
+        cancelId: 0,
+        message: "Start a temporary visit to server " + v.guild + "?",
+        detail:
+          "The Administrator bot can see private rooms. This visit checks bot membership, sends a private code to the server owner and can read configuration and member roles after verification. The bot will leave at the end. No saved plan can approve a visit.",
+      });
+      if (choice.response !== 1)
+        throw Error("Visit canceled before contacting Discord.");
+      if (d) atomic(pref, JSON.stringify(minutes));
       await v.begin();
       visit = v;
       return "Check your Discord direct messages for a private code.";

@@ -31,4 +31,4 @@ xvfb-run -a bash tests/linux-desktop.sh
 xvfb-run -a bash tests/linux-desktop.sh --fallback
 ```
 
-The walkthrough checks process isolation, moves a fictional room offline, relaunches the package, compares the exact history warning, restores a copy with a recovery key and reopens a portable export. The OS keychain is real. The test substitutes temporary file destinations for native pickers. The Linux helper uses a disposable keyring and the fallback test verifies that insecure storage cannot save without a password.
+The walkthrough checks process isolation, moves a fictional room offline, relaunches the package, compares the exact history warning, restores a copy with a recovery key and reopens a portable export. The OS keychain is real. The test substitutes temporary file destinations for native pickers, checks the private print sheet without sending it to a printer, cancels the native connection prompt and fails if any Discord request is attempted. The Linux helper uses a disposable keyring and the fallback test verifies that insecure storage cannot save without a password.

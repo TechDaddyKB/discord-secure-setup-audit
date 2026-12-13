@@ -1,6 +1,7 @@
 import { _electron } from "playwright-core";
 import {
   readFileSync,
+  realpathSync,
   mkdtempSync,
   rmSync,
   readdirSync,
@@ -46,7 +47,7 @@ async function launch(profile) {
     };
   });
   console.log(config);
-  assert.equal(config.path, profile);
+  assert.equal(realpathSync(config.path), realpathSync(profile));
   assert.ok(
     config.packaged && config.sandbox && config.isolation && !config.node,
   );
@@ -56,6 +57,35 @@ async function launch(profile) {
   console.log("Secure storage", status.secure);
   assert.equal(status.secure, !fallback);
   await page.context().setOffline(true);
+  await app.evaluate(({ dialog }) => {
+    globalThis.requests = 0;
+    globalThis.fetch = async () => {
+      globalThis.requests++;
+      throw Error("Offline");
+    };
+    const original = dialog.showMessageBox;
+    dialog.showMessageBox = async () => {
+      dialog.showMessageBox = original;
+      return { response: 0 };
+    };
+  });
+  await assert.rejects(
+    page.evaluate(() =>
+      window.desktop.call(
+        "connect",
+        "fictional".repeat(4),
+        "123456789012345678",
+        15,
+        false,
+      ),
+    ),
+    /canceled before contacting/,
+  );
+  await assert.rejects(
+    page.evaluate(() => window.desktop.call("apply")),
+    /Unsupported action/,
+  );
+
   return page;
 }
 const recoveryFile = join(root, "recovery.txt");
@@ -94,6 +124,7 @@ async function compare(page) {
   await page.getByText(/Saved locally/).waitFor();
 }
 async function stop() {
+  assert.equal(await app.evaluate(() => globalThis.requests), 0);
   await app.close();
   app = undefined;
 }
@@ -108,6 +139,24 @@ try {
     await page.getByText("Enable encrypted saving").click();
   } else await page.getByText("Explore a sample audit").click();
   await page.getByText(/Saved locally/).waitFor();
+  await app.evaluate(({ app }) => {
+    app.once("browser-window-created", (_, sheet) => {
+      sheet.webContents.print = (options, done) => {
+        const html = decodeURIComponent(sheet.webContents.getURL());
+        globalThis.printed =
+          !options.silent &&
+          html.includes("TDD2-") &&
+          html.includes("Keep this sheet private") &&
+          !html.includes("old-reports");
+        done(false, "Canceled");
+      };
+    });
+  });
+  await page.getByRole("button", { name: "Print recovery key" }).click();
+  await page.getByText("No key created. Try again or skip.").waitFor();
+  assert.equal(await app.evaluate(() => globalThis.printed), true);
+  await page.getByText("Skip for now").click();
+  await page.getByRole("button", { name: "Project", exact: true }).click();
   await saveTo(recoveryFile);
   await page.getByRole("button", { name: "Save recovery key" }).click();
   await page
@@ -155,6 +204,7 @@ try {
   await page.getByLabel("Portable file password").fill(portable);
   await page.getByText("Open encrypted file").click();
   await compare(page);
+  await stop();
   console.log(
     "Packaged offline preview, restart, recovery and portable import passed.",
   );

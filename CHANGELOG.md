@@ -12,3 +12,5 @@ Wait for secure storage detection before displaying password controls. List olde
 - Protect local saves with a verified system keychain and optional additional passphrase. Require a passphrase when secure storage is unavailable. Keep older files readable.
 - Add optional per-project recovery keys, local save and print, and recovery into a separate copy. Keep portable exports independent of the account and recovery key.
 - Open existing drafts without rewriting their contents. Calculate comparison results in the main process through an allowlisted bridge.
+
+- Require a fresh native confirmation before contacting Discord. Exercise cancel, print preview and skip paths offline in the packaged test.
