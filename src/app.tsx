@@ -1,3 +1,5 @@
+import { Migrate } from "./Migrate";
+import { bindSetup } from "./migration";
 import { Security, Queue, Updates } from "./Security";
 import { report, operations, scope } from "./audits";
 import type { LibraryState } from "./catalog";
@@ -92,6 +94,7 @@ function App() {
     [interrupted, interrupt] = useState(false),
     [retry, again] = useState(false),
     [snapshot, snapshotSet] = useState<Server>(),
+    [execution, enable] = useState(false),
     [visitMode, visitCheck] = useState(true),
     [connected, connect] = useState(false),
     [deep, depth] = useState(false),
@@ -115,6 +118,12 @@ function App() {
     }
   }
   function resetVisit() {
+    if (execution) {
+      only(true);
+      stay(false);
+      depth(false);
+    }
+    enable(false);
     connect(false);
     match("");
     place(undefined);
@@ -245,6 +254,7 @@ function App() {
       say(e instanceof Error ? e.message : "Check your selection.");
     }
   }
+  const setup = p?.mode === "Setup" && p.base.id === "everyone";
   const s = p?.draft,
     locked = p?.mode === "Check Only";
   const status = (
@@ -280,7 +290,8 @@ function App() {
   const visitStatus = connected && placement && (
     <section aria-label="Temporary visit">
       <b>
-        {placement.name} · {visitMode ? "Check Only" : "Review"} ·{" "}
+        {placement.name} ·{" "}
+        {execution ? "Migration" : visitMode ? "Check Only" : "Review"} ·{" "}
         {placement.bot}
       </b>
       <p>
@@ -326,7 +337,7 @@ function App() {
             disabled={busy}
             onClick={() =>
               visitTask(async () => {
-                const slotId = p ? slot : crypto.randomUUID();
+                const slotId = p && !setup ? slot : crypto.randomUUID();
                 const data = await api.call(
                   "scan",
                   deep,
@@ -338,7 +349,11 @@ function App() {
                   return;
                 }
                 const server = data.server as Server;
-                if (p) {
+                if (p && setup) {
+                  start(bindSetup(p, server), slotId);
+                  snapshotSet(server);
+                  go("Compare");
+                } else if (p) {
                   if (server.id !== p.base.id)
                     throw Error("This visit belongs to another server.");
                   snapshotSet(server);
@@ -369,6 +384,7 @@ function App() {
                     },
                     slotId,
                   );
+                if (execution) snapshotSet(server);
                 record(false);
                 showLabels(data.labels ?? {});
                 match("");
@@ -657,8 +673,8 @@ function App() {
         Server ID{" "}
         <input
           inputMode="numeric"
-          value={p ? p.base.id : guild}
-          readOnly={!!p}
+          value={p && !setup ? p.base.id : guild}
+          readOnly={!!p && !setup}
           onChange={(e) => target(e.target.value.trim())}
         />
       </label>
@@ -671,12 +687,40 @@ function App() {
           onChange={(e) => secret(e.target.value.trim())}
         />
       </label>
-      {!locked && tick("Check Only · no proposal approvals", check, only)}
-      {tick(
-        "Deep audit · enable Server Members Intent separately",
-        deep,
-        depth,
+      {setup && (
+        <p>
+          Bind this template to a new practice server. The app saves a separate
+          draft with additions only. If room or role names already exist, use
+          Complete Redesign instead.
+        </p>
       )}
+      {!locked &&
+        tick(
+          "Migration visit · enable separately approved real changes",
+          execution,
+          (x) => {
+            enable(x);
+            only(!x);
+            stay(x);
+            depth(x);
+          },
+        )}
+      {execution && (
+        <p className="warn">
+          Actual changes require a fresh preview and approval. Enable Server
+          Members Intent and place the bot above other roles first. Use a test
+          server you own.
+        </p>
+      )}
+      {!execution &&
+        !locked &&
+        tick("Check Only · no proposal approvals", check, only)}
+      {!execution &&
+        tick(
+          "Deep audit · enable Server Members Intent separately",
+          deep,
+          depth,
+        )}
       <p>
         Choose a deep audit for personal rules or mixed roles. Usernames stay in
         memory for this project view. Encrypted saves omit member samples unless
@@ -690,11 +734,12 @@ function App() {
           capture,
           record,
         )}
-      {tick(
-        "Stay connected after scanning (offline planning recommended)",
-        live,
-        stay,
-      )}
+      {!execution &&
+        tick(
+          "Stay connected after scanning (offline planning recommended)",
+          live,
+          stay,
+        )}
       <label>
         Idle minutes (0 turns off the timer){" "}
         <input
@@ -743,7 +788,7 @@ function App() {
           busy ||
           !consent ||
           !token ||
-          !(p || guild) ||
+          !((p && !setup) || guild) ||
           (!p && !secure && pass.length < 12) ||
           (!!pass && pass.length < 12) ||
           !Number.isInteger(timeout) ||
@@ -758,12 +803,13 @@ function App() {
               const result = await api.call(
                 "connect",
                 token,
-                p ? p.base.id : guild,
+                p && !setup ? p.base.id : guild,
                 timeout,
                 remember,
                 mode,
                 live,
                 consent,
+                execution,
               );
               window.scrollTo(0, 0);
               place(result.placement);
@@ -796,7 +842,7 @@ function App() {
       <header>
         <img src="tdd-head.png" width="42" alt="Tech Daddy Digital" />
         <strong>Discord Secure Setup &amp; Audit</strong>
-        <small>Development build · No server edits</small>
+        <small>Internal build · Practice servers only</small>
         {session}
       </header>
       <main>
@@ -929,9 +975,19 @@ function App() {
                 "Security audit",
                 "Membership",
                 "Messages",
+                ...(p.mode === "Review" &&
+                !p.review &&
+                /^\d{16,21}$/.test(p.base.id)
+                  ? ["Migrate"]
+                  : []),
                 "Project",
               ].map((x) => (
-                <button key={x} aria-pressed={x === tab} onClick={() => go(x)}>
+                <button
+                  disabled={busy}
+                  key={x}
+                  aria-pressed={x === tab}
+                  onClick={() => go(x)}
+                >
                   {x}
                 </button>
               ))}
@@ -1193,10 +1249,38 @@ function App() {
                 ))}
               </section>
             )}
+            {tab === "Migrate" && (
+              <Migrate
+                key={slot}
+                p={p}
+                slot={slot}
+                lib={lib}
+                live={snapshot}
+                go={go}
+                work={(fn) =>
+                  visitTask(async () => {
+                    await fn();
+                    say("");
+                  })
+                }
+                ready={
+                  execution &&
+                  connected &&
+                  !label &&
+                  !visitMode &&
+                  saved.startsWith("Saved")
+                }
+                busy={busy}
+                refresh={async () => {
+                  await resume(slot);
+                  go("Migrate");
+                }}
+              />
+            )}
             {tab === "Project" && (
               <>
                 {files}
-                {/^[0-9]{16,21}$/.test(p.base.id) && connection}
+                {(setup || /^[0-9]{16,21}$/.test(p.base.id)) && connection}
                 <section>
                   <label>
                     Owner notes

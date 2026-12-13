@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Move rooms and recover access · Tech Daddy Digital</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <img src="tdd-head.png" alt="" width="42" /><strong
+        >Tech Daddy Digital</strong
+      ><a href="index.html">Practice guide</a>
+    </header>
+    <main>
+      <img src="secure-setup.svg" alt="" width="70" />
+      <h1>Move rooms and recover access</h1>
+      <p class="warn">
+        <strong>Internal testing only.</strong> A migration visit can make real
+        changes. Use a spare server you own. The automated tests use fictional
+        servers. There is no signed download yet.
+      </p>
+      <section>
+        <h2>Start with one room</h2>
+        <p>
+          Imagine moving #general from Public to Games. When the room follows
+          Games, every person who can read there may get to read old
+          conversations. Check who gains a key and who loses one.
+          <a
+            href="https://docs.discord.com/developers/topics/permissions#permission-syncing"
+            >Discord explains how synced rooms follow a category.</a
+          >
+        </p>
+        <ol>
+          <li>
+            Try the <a href="layout.html">one-room exercise</a> first. Use Check
+            Only for a look around. Use Review to plan. Neither can apply your
+            edits.
+          </li>
+          <li>
+            Have a way to reach staff outside the affected rooms. Ask everyone
+            else to pause edits. Make sure you can sign in as the owner.
+          </li>
+          <li>
+            Follow the <a href="visit.html">temporary bot guide</a>. Enable
+            Server Members Intent and put the bot role at the top. Administrator
+            lets it see private rooms. Use the dedicated bot in one server only.
+          </li>
+          <li>
+            For a saved owner draft, open Project. For a new layout, open your
+            <a href="templates.html">template draft</a> and connect it to an
+            empty practice server. This creates a separate draft. If a name
+            matches an existing room or role, choose Complete Redesign and
+            review the match.
+          </li>
+          <li>
+            Choose <strong>Migration visit</strong>. Check the server ID, start
+            the visit and match the private message. Approving the scan lets the
+            app check roles and members. It still needs your permission to
+            change anything.
+          </li>
+          <li>
+            Wait for <strong>Saved locally</strong>. Use Compare to check later
+            staff edits. Open <strong>Migrate</strong> and select the work.
+            Include the other rooms that follow the same category. Leave
+            conflicts out. If people would gain old conversations, create a
+            fresh room instead. Only override the warning after checking every
+            new reader.
+          </li>
+        </ol>
+      </section>
+      <section>
+        <h2>How much needs to pause?</h2>
+        <p>
+          <strong>Live Migration</strong> keeps the server running. Start here.
+          If a move cuts off access, leave it unchecked and do independent work
+          first.
+        </p>
+        <p>
+          <strong>Limited Maintenance</strong> pauses participation in the
+          affected categories, including both ends of a move. A role that
+          affects the whole server can involve every category. Save a kit first
+          if you can.
+        </p>
+        <p>
+          <strong>Full Maintenance</strong> pauses ordinary participation across
+          the server. It requires a kit. Create new categories separately first.
+          If a room has personal rules, a bot runs it or onboarding depends on
+          it, review it separately. Never open a private room to make
+          maintenance easier.
+        </p>
+        <p>
+          Pick essential staff roles. Check who can still moderate and receive
+          reports. Copy the optional announcement and send it yourself. Tell
+          people where to get help. Check ongoing voice calls, bots and webhooks
+          in Discord. A posting pause cannot guarantee that every service stops.
+        </p>
+      </section>
+      <section>
+        <h2>Changing who gets in?</h2>
+        <p>
+          Leave Membership role empty to skip this step. Choose a regular access
+          role without staff powers. Check what else grants access. The app
+          changes just the selected role. It skips owners, staff, bots, pending
+          and timed-out accounts.
+        </p>
+        <ul>
+          <li>
+            Keep current access lets existing accounts through, including
+            unverified ones.
+          </li>
+          <li>
+            Verify everyone takes the role away until members qualify again.
+            Arrange private help first.
+          </li>
+          <li>
+            Verify selected groups keeps access for people with any trusted role
+            you select. Check how people get those roles.
+          </li>
+          <li>
+            Phase in gives members time. We suggest coming back on the date you
+            choose. Select Return visit and choose separate verified roles to
+            keep. The date alone does nothing. If you choose a resident bot,
+            configure and test its deadline yourself.
+          </li>
+        </ul>
+        <p>
+          Keep manual staff approval available. The app stores affected member
+          IDs and earlier roles in separate encrypted records. Check their
+          expiry in Project. Deleting these records ends automatic member undo.
+          The kit does not contain those assignments.
+        </p>
+      </section>
+      <section>
+        <h2>Save your way back</h2>
+        <ol>
+          <li>
+            Select <strong>Check live settings and preview</strong>. Look at the
+            server name, rooms, roles, warnings and who can see old messages.
+          </li>
+          <li>
+            For maintenance, choose a separate passphrase of at least 12
+            characters. Select <strong>Save and validate kit</strong>. Keep the
+            encrypted .kit file and its .html phone guide where you can open
+            them from another device. Check that device before ticking the box.
+            Keep the password elsewhere.
+          </li>
+          <li>
+            The app checks a separate encrypted backup before making changes.
+            Keep the original project folder. The kit describes what was
+            planned. It cannot tell which steps ran.
+          </li>
+        </ol>
+      </section>
+      <section>
+        <h2>Try a small move first</h2>
+        <p>
+          Keep the pilot option on. When a safe first step is available, approve
+          just that step. Otherwise select a smaller group first. Check the
+          fingerprint and the number on any fresh Discord request. If either
+          differs, stop. Only react to a request you started.
+        </p>
+        <p>
+          After the pilot, inspect Discord with a regular account. Test staff
+          help and connected bots. Accept the pilot to preview the rest or
+          preview undo. Each group has up to five steps. The app checks each
+          step and each group. Read the final audit and test private rooms
+          again. New entry rooms still need their defaults and onboarding
+          checked in Discord.
+        </p>
+      </section>
+      <section>
+        <h2>Something stopped halfway</h2>
+        <p>
+          Suppose Public and Games stopped accepting messages, then a staff
+          member changed Games. The app should offer to reopen Public and leave
+          Games for you to check.
+        </p>
+        <ol>
+          <li>
+            Ask staff to pause. Open <strong>Run history and recovery</strong>.
+            Verified steps passed a check. Unverified means the app lost
+            confirmation. Check Discord before trying again, especially for a
+            new room or role.
+          </li>
+          <li>
+            To continue, recheck and resume. To finish early, keep completed
+            work and stop. Check remaining restrictions before undoing permanent
+            changes.
+          </li>
+          <li>
+            On another trusted computer, start a migration visit for the same
+            server. Open <strong>Migrate → Recover on another device</strong>.
+            Enter your kit password and choose
+            <strong>Open Emergency Kit</strong>. Compare the proposed matches
+            with Discord and the Audit Log. Skip uncertain changes and contact
+            staff.
+          </li>
+          <li>
+            Approve only the matching restrictions. Never give everyone
+            Administrator or permission to see private rooms. If you cannot run
+            the app, open the phone guide and use the owner account to restore
+            only known settings.
+          </li>
+          <li>
+            In the original project, tick the verified changes you want to undo
+            or preview the whole session. Review every change again. New rooms
+            and roles stay in place for manual checks. Undo cannot take back a
+            message someone read or recover deleted content.
+          </li>
+          <li>
+            Test posting, voice, private rooms and staff help. Choose
+            <strong>End visit &amp; remove bot</strong>. Check Server Settings →
+            Members. If the helper remains, remove it. If you suspect someone
+            else has the token, open the Discord Developer Portal, select your
+            application, go to Bot and reset the token.
+          </li>
+        </ol>
+      </section>
+    </main>
+  </body>
+</html>

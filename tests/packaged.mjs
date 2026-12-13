@@ -309,6 +309,22 @@ try {
   console.log(
     "Packaged template consolidation, offline redesign and restart passed.",
   );
+  page = await launch(join(root, "migration"));
+  await localPassword(page, password);
+  const kit = join(root, "emergency.kit");
+  await saveTo(kit);
+  const { migration } = await import("./visits.mjs");
+  const interrupted = await migration(app, page);
+  assert.ok(existsSync(kit) && existsSync(kit + ".html"));
+  await stop();
+  interrupted[1].permission_overwrites[0].deny = String(
+    BigInt(interrupted[1].permission_overwrites[0].deny) | 65536n,
+  );
+  page = await launch(join(root, "kit-recovery"));
+  await localPassword(page, password);
+  await readFrom(kit);
+  await migration(app, page, interrupted);
+  await stop();
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });

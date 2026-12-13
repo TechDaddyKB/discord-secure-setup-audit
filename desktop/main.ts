@@ -14,6 +14,8 @@ import { Projects, atomic } from "./projects";
 import { client, Visit, cleanupHelp } from "./discord";
 import { project, compare } from "../src/model";
 import { z } from "zod";
+import { Migrations } from "./migrations";
+const migrations = new Migrations();
 import { Visits, defaults, interval } from "./session";
 import { LibraryStore } from "./library";
 let library: LibraryStore, checking: Promise<unknown>;
@@ -69,6 +71,8 @@ ipcMain.handle("task", async (event, action, ...args) => {
     if (a === true) await checking;
     return library.state();
   }
+  if (confirming && projects.handles(action))
+    throw Error("Finish the active confirmation first.");
   if (projects.handles(action)) return projects.request(win, action, args);
   if (action === "preview") {
     const { base, draft } = project.parse(a);
@@ -78,7 +82,24 @@ ipcMain.handle("task", async (event, action, ...args) => {
     throw Error("Wait for the current operation.");
   if (action === "installRules")
     return library.install(z.number().int().parse(a));
-  if (action === "leave") return visits.end();
+  if (action === "migration") {
+    confirming = true;
+    try {
+      return await migrations.request(
+        win,
+        projects,
+        visits,
+        library.state().current,
+        a,
+      );
+    } finally {
+      confirming = false;
+    }
+  }
+  if (action === "leave") {
+    migrations.clear();
+    return visits.end();
+  }
   if (action === "check") return visits.check();
   if (action === "scan") {
     const capture = a === true && b !== undefined;
@@ -126,10 +147,15 @@ ipcMain.handle("task", async (event, action, ...args) => {
   const minutes = interval.parse(c);
   const checkOnly = args[4] !== false,
     connected = args[5] === true;
+  migrations.clear();
+  const execution = args[7] === true;
+  if (execution && (checkOnly || !connected))
+    throw Error("A migration needs a separate connected visit.");
   const v = new Visit(
     client(z.string().parse(a)),
     z.string().parse(b),
     checkOnly,
+    execution,
   );
   confirming = true;
   try {
@@ -140,6 +166,9 @@ ipcMain.handle("task", async (event, action, ...args) => {
       cancelId: 0,
       message: "Start a temporary visit to server " + v.guild + "?",
       detail:
+        (execution
+          ? "MIGRATION VISIT. Actual changes can be approved separately. "
+          : "Read and review only. ") +
         "Only use a bot you created solely for this tool. Administrator can see private rooms and change the server, even in Check Only. We will check membership, message the owner, read settings after verification and remove the bot at the end. " +
         (minutes
           ? "Idle limit: " + minutes + " minutes."

@@ -1,3 +1,4 @@
+import { Journal } from "./rescue";
 import { Records, lifetime, type Undo } from "./records";
 import { portable, reviewFile } from "../src/transfer";
 import { dialog, shell, type BrowserWindow } from "electron";
@@ -68,6 +69,27 @@ export class Projects {
     clean();
     setInterval(clean, 60000).unref();
   }
+  workspace(id: string) {
+    const active = this.active;
+    if (!active || id !== active.id)
+      throw Error("Open a saved encrypted project first.");
+    const path = this.file(id);
+    const load = () => reopen(this.read(path), active.session);
+    const data = load();
+    if (data.review || data.mode !== "Review")
+      throw Error("Only verified owner projects support migration.");
+    const journal = new Journal(this.folder, id, active.session.key, atomic);
+    const records = this.records.open(id, active.session.key, data.base.id);
+    return {
+      data,
+      journal,
+      records,
+      save: (p: typeof data) => {
+        if (this.active !== active) throw Error("Reopen this project.");
+        atomic(path, encode(active.session, p));
+      },
+    };
+  }
   handles(action: string) {
     return actions.includes(action);
   }
@@ -131,13 +153,11 @@ export class Projects {
       );
       if (c === "delete") store.clear();
       if (c === "shorten") store.shorten(lifetime.parse(d));
-      return store
-        .read()
-        .map((r) => ({
-          created: r.created,
-          expires: r.expires,
-          count: r.previous.length,
-        }));
+      return store.read().map((r) => ({
+        created: r.created,
+        expires: r.expires,
+        count: r.previous.length,
+      }));
     }
     if (action === "save" || action === "export") {
       let data = project.parse(a);

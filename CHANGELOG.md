@@ -6,6 +6,14 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 7 migration and recovery
+
+- Choose a separate migration visit to apply an approved selection or add a new layout. Keep Check Only, review and shared plans separate.
+- Protect staff, review changes in who can read history, try a pilot and verify each batch. Choose a live move or a temporary pause with an optional announcement.
+- Save a local encrypted backup and journal. Require a validated Emergency Recovery Kit and phone guide before Full Maintenance.
+- Recheck uncertain operations, lift matching restrictions and preview selective undo. Preserve later edits and newly created objects.
+- Test with fictional Discord responses, interrupted maintenance and a separate recovery profile. No live write test or public binary yet.
+
 ## Phase 6 server templates and questionnaire
 
 - Mix thirteen templates and customize activities, roles, membership, safety and optional services before building a local draft.
