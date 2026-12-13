@@ -142,7 +142,7 @@ test("owner confirmation, limited member retention and removal", async () => {
       };
     return [];
   };
-  const v = new Visit(api, guild);
+  const v = new Visit(api, guild, true, false, true);
   await v.begin();
   await assert.rejects(v.scan(false), /Waiting/);
   code = "yes";

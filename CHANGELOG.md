@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+A visit now spells out what the bot may read and how long an optional undo copy lasts. The app refuses a broader scan without a new visit. It records an interrupted start before contacting Discord and discards previews on departure. Security rule installation waits for unfinished migrations. See [visit checks](docs/visit.html) and [recovery](docs/migration.html).
+
 Added a first-time owner rehearsal, keyboard zoom, clearer focus and status feedback, before and after access for a single text room, and a fictional help room for newcomers with DMs off. Human testing is optional. First-time comprehension and assistive technology use remain unverified. Review the [layout guide](docs/layout.html) for recovery steps.
 
 Added dated evidence, limits and a way back for 15 provider recipes. New ticket reports require two ordinary members, an assigned helper, placement and closed-room checks. Older single pass reports require a fresh check. Added a staff route for members who cannot complete web verification.

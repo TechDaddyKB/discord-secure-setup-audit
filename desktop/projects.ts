@@ -1,5 +1,5 @@
 import { book } from "../src/book";
-import { Journal } from "./rescue";
+import { Journal, migrationPending } from "./rescue";
 import { Records, lifetime, type Undo } from "./records";
 import { portable, reviewFile } from "../src/transfer";
 import { dialog, shell, type BrowserWindow } from "electron";
@@ -91,6 +91,19 @@ export class Projects {
         atomic(path, encode(active.session, p));
       },
     };
+  }
+  pendingMigration() {
+    if (!migrationPending(this.folder)) return false;
+    if (this.active) {
+      const journal = new Journal(
+        this.folder,
+        this.active.id,
+        this.active.session.key,
+        atomic,
+      );
+      for (const run of journal.list()) journal.certify(run);
+    }
+    return migrationPending(this.folder);
   }
   handles(action: string) {
     return actions.includes(action);

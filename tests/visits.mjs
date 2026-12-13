@@ -6,7 +6,10 @@ async function fictional(app) {
   const id = "111111111111111111";
   await app.evaluate(({ dialog }, guild) => {
     dialog.showMessageBoxSync = () => 0;
-    dialog.showMessageBox = async () => ({ response: 1 });
+    dialog.showMessageBox = async (_win, options) => {
+      globalThis.fake.detail = options.detail;
+      return { response: 1 };
+    };
     globalThis.fake = {
       guild,
       other: true,
@@ -82,6 +85,8 @@ async function fictional(app) {
         return Response.json({ roles: ["helper"] });
       if (path === "/users/@me/channels") return Response.json({ id: "dm" });
       if (path === "/channels/dm/messages")
+        f.prompt = JSON.parse(init.body).content;
+      if (path === "/channels/dm/messages")
         return Response.json({ id: String(++f.dms) });
       if (path.endsWith("/reactions/%E2%9C%85"))
         return Response.json(f.approved ? [{ id: "owner" }] : []);
@@ -140,6 +145,11 @@ export async function visits(app, page, backup) {
   await page.getByLabel(/Deep audit/).check();
   await page.getByLabel(/Save a separate encrypted undo snapshot/).check();
   await start();
+  for (const prompt of await app.evaluate(() => [
+    globalThis.fake.prompt,
+    globalThis.fake.detail,
+  ]))
+    assert.match(prompt, /Deep audit.*undo snapshot.*30 days/);
   await page.getByText("Verify reaction and scan").click();
   await page.getByText(/Waiting for the owner/).waitFor();
   await app.evaluate(() => {

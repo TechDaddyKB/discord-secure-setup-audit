@@ -117,7 +117,21 @@ export class LibraryStore {
     }
     return this.state();
   }
-  install(version: number) {
+  async requestInstall(
+    version: number,
+    blocked: () => boolean,
+    approve: (changes: string) => Promise<boolean>,
+  ) {
+    const pending = this.pending;
+    if (!pending || pending.payload.version !== version)
+      throw Error("Review the update again.");
+    if (blocked()) throw Error("Finish migration recovery first.");
+    if (!(await approve(pending.payload.changes))) return this.state();
+    if (blocked() || pending !== this.pending)
+      throw Error("Review the update again.");
+    return this.install(version);
+  }
+  private install(version: number) {
     if (!this.pending || version !== this.pending.payload.version)
       throw Error("Review the update again.");
     this.save(this.path, JSON.stringify(this.pending));
