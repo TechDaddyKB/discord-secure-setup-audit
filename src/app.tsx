@@ -976,7 +976,7 @@ function App() {
                 }}
               />
             )}
-            <nav className="view-tabs">
+            <nav className="view-tabs" aria-label="Server project">
               {[
                 "Guided",
                 "Visual editor",

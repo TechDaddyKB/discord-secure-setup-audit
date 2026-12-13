@@ -1,3 +1,4 @@
+import { auditScreen, keyboardWalk } from "./accessibility.mjs";
 import { planServer, verifyDesign } from "./planner.mjs";
 import { _electron } from "playwright-core";
 import {
@@ -330,12 +331,14 @@ try {
   await (await import("./visits.mjs")).protections(app, page);
   await stop();
   page = await launch(join(root, "bots"));
+  await auditScreen(page, "Projects");
   await localPassword(page, password);
   {
     const button = (name) => page.getByRole("button", { name, exact: true });
     await button("Explore a sample audit").click();
     await page.getByText(/Saved locally/).waitFor();
     await button("Skip for now").click();
+    await keyboardWalk(page);
     await button("Bot guides").click();
     await page.getByText(/Budget, websites and access/).click();
     await page.getByLabel("Allow an external verification website").check();

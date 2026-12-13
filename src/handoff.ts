@@ -350,6 +350,24 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
       );
     else {
       canRecordTicket = real && !!room && !!bot && room.parent_id !== cat.id;
+      notes.push("Private destination · " + cat.name + " · " + cat.id);
+      const base = resolve(s, cat, []);
+      if (
+        base.unknown.length ||
+        base.value & mask(10) ||
+        cat.permission_overwrites.some((x) => x.type)
+      ) {
+        canRecordTicket = false;
+        blockers.push(
+          "Hide the private category from everyone and check its helpers.",
+        );
+      }
+      if (bot && !available(s, cat, [bot.id], mask(10))) {
+        blockers.push(
+          "The bot needs View Channel in the private ticket category. It may skip that category and create a room somewhere else. Keep everyone blocked and recheck the bot role.",
+        );
+        canRecordTicket = false;
+      }
       notes.push(
         "New ticket test · owner report · " +
           (canRecordTicket
@@ -361,15 +379,17 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
         blockers.push(
           "Close intake and review the provider panel before another test.",
         );
-      notes.push("Private destination · " + cat.name + " · " + cat.id);
-      const base = resolve(s, cat, []);
-      if (
-        base.unknown.length ||
-        base.value & mask(10) ||
-        cat.permission_overwrites.some((x) => x.type)
-      )
-        blockers.push(
-          "Hide the private category from everyone and check its helpers.",
+      const outside = s.rooms.filter(
+        (c) =>
+          c.type === 0 &&
+          !c.parent_id &&
+          /^(?:ticket|closed)-[0-9]+$/i.test(c.name),
+      );
+      if (outside.length)
+        notes.push(
+          "Possible misplaced tickets · " +
+            outside.map((c) => path(s, c)).join(", ") +
+            ". Check the access list on each one. A room name alone does not identify its creator.",
         );
       const tickets = s.rooms.filter((c) => c.parent_id === cat.id);
       for (const c of tickets) {
@@ -514,6 +534,15 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
         blockers.push(
           "Check View Channel, Send Messages and Embed Links at the category.",
         );
+      if (
+        j === "menu" &&
+        provider?.name === "Carl-bot" &&
+        room &&
+        !available(s, room, [bot.id], mask(6, 16))
+      )
+        blockers.push(
+          "Carl-bot needs Add Reactions and Read Message History in the menu room.",
+        );
       if (needRole) {
         const lower = s.roles.filter(
           (r) => !r.managed && r.id !== s.id && r.position < bot.position,
@@ -544,7 +573,7 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     );
   if (
     method === "Installed" &&
-    (old || provider?.job !== j || provider.name !== "Dyno")
+    (old || provider?.job !== j || !provider.practiced)
   )
     blockers.push(
       "No current practice result for this service and job. Review it independently before relying on it.",

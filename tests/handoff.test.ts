@@ -306,7 +306,24 @@ test("Public help and private ticket mapping remain independent, including in th
   const task = h.tasks.tickets!;
   task.method = "Installed";
   task.bot = "greeter";
+  changeRule(cat, s.id, mask(10), "Deny");
   task.ticketResult = "Passed";
+  const hidden = worksheet(s, h, "tickets", date);
+  assert.match(hidden.blockers.join(" "), /skip that category/);
+  assert.equal(hidden.canRecordTicket, false);
+  assert.doesNotMatch(hidden.notes.join(" "), /owner report · Passed/);
+  changeRule(cat, "greeter", mask(10), "Allow");
+  s.rooms.push({
+    ...intake,
+    parent_id: null,
+    id: "orphan",
+    name: "closed-0002",
+  });
+  assert.match(
+    worksheet(s, h, "tickets", date).notes.join(" "),
+    /misplaced tickets.*closed-0002/,
+  );
+
   assert.match(
     worksheet(s, h, "tickets", date).notes.join(" "),
     /owner report · Passed/,
@@ -315,8 +332,44 @@ test("Public help and private ticket mapping remain independent, including in th
   checkpoint(p, s, true);
   assert.equal(task.ticketResult, undefined);
   changeRule(cat, s.id, mask(10), "Allow");
+  assert.equal(worksheet(s, h, "tickets", date).canRecordTicket, false);
   assert.match(
     worksheet(s, h, "tickets", date).blockers.join(" "),
     /Hide the private/,
   );
+});
+test("A tested Carl-bot menu still requires role hierarchy, room powers and member confirmation", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p);
+  const bot = s.roles.at(-1)!;
+  bot.botId = catalog.find((c) => c.name === "Carl-bot")!.id;
+  bot.permissions = String(mask(10, 11, 14, 16, 28));
+  s.roles.push({
+    id: "badge",
+    name: "Phase 11 Badge",
+    permissions: "0",
+    purpose: [],
+    position: 1,
+    managed: false,
+  });
+  const room = s.rooms.find((c) => c.name === "welcome")!;
+  h.tasks.menu = {
+    ...mapping(s, "menu"),
+    method: "Installed",
+    bot: bot.id,
+    confirmed: true,
+    room: room.id,
+    role: "badge",
+  };
+  assert.match(
+    worksheet(s, h, "menu", date).blockers.join(" "),
+    /Add Reactions/,
+  );
+  bot.permissions = String(BigInt(bot.permissions) | mask(6));
+  const ready = worksheet(s, h, "menu", date);
+  assert.deepEqual(ready.blockers, []);
+  assert.equal(ready.tested, false);
+  bot.position = 1;
+  assert.equal(worksheet(s, h, "menu", date).prepared, false);
 });

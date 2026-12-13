@@ -327,3 +327,41 @@ test("restore from a return visit stages only the approved family and keeps unre
   live.rooms.find((x) => x.name === "staff-chat")!.permission_overwrites = [];
   assert.equal(restoration(p, policy, live), undefined);
 });
+
+test("10,000 fictional members agree across access previews and batch evaluation", () => {
+  const s = sample().draft;
+  const c = s.rooms.find((room) => room.name === "general")!;
+  for (const role of s.roles) role.permissions = String(view | send);
+  c.permission_overwrites = [];
+  changeRule(c, s.id, view, "Deny");
+  changeRule(c, "Member", view, "Allow");
+  changeRule(c, "Moderator", view, "Deny");
+  c.permission_overwrites.push({
+    id: "7",
+    type: 1,
+    deny: String(view),
+    allow: "0",
+  });
+  for (let i = 0; i < 10_000; i++) {
+    const roles = [
+      ...(i & 1 ? ["Member"] : []),
+      ...(i & 2 ? ["Moderator"] : []),
+    ];
+    const m = {
+      ref: String(i),
+      roles,
+      bot: false,
+      owner: i === 0,
+      timedOut: !!(i & 4),
+      pending: !!(i & 8),
+    };
+    const visible = m.owner || (i % 2 === 1 && i !== 7);
+    const writable = visible && !m.timedOut && !m.pending;
+    const expected = (visible ? view : 0n) | (writable ? send : 0n);
+    for (const explain of [true, false]) {
+      const result = resolve(s, c, roles, m, undefined, explain);
+      assert.equal(result.unknown.length, 0);
+      assert.equal(result.value & (view | send), expected, "member " + i);
+    }
+  }
+});

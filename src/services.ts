@@ -73,6 +73,7 @@ type Provider = {
   // Discord role tags identify the bot user. Older apps can have a different OAuth ID.
   id?: string;
   applicationId?: string;
+  practiced?: boolean;
   steps: string;
   evidence: string;
   policy?: string;
@@ -88,6 +89,7 @@ export function identity(c: Provider) {
 export const catalog: Provider[] = [
   {
     name: "Dyno",
+    practiced: true,
     evidence:
       "One greeting reached a practice member with DMs off. Only this path was observed.",
     id: "155149108183695360",
@@ -104,7 +106,7 @@ export const catalog: Provider[] = [
   {
     name: "Captcha.bot",
     evidence:
-      "Challenge completion untested. Stop if extra permissions are mandatory or there is no accessible staff option.",
+      "In practice, /verify privately told a member that setup was missing. We stopped at a dashboard request for membership information across servers and permission to update connection details. No challenge or role delivery was tested.",
     id: "512333785338216465",
     job: "gate",
     site: "https://docs.captcha.bot/introduction/getting-started",
@@ -113,15 +115,16 @@ export const catalog: Provider[] = [
     review:
       "Manage Roles plus panel viewing, posting and embeds. External web verification links a Discord account to a browser session. Explain privacy and offer human help.",
     steps:
-      "On captcha.bot open your server dashboard. Set verification channel and verified role below. Choose Button panel and web verification. Save and post once. Disable kick and ban timers. Check the exact captcha.bot domain. Never run commands, scan a login QR code or share login codes.",
+      "Decline kick, ban and channel management for a simple check. Review the dashboard login separately. If you are uncomfortable sharing account information, use staff approval. On captcha.bot open your server dashboard. Set verification channel and verified role below. Choose Button panel and web verification. Disable kick and ban timers before you save and post once. Check the exact captcha.bot domain. Never run commands, scan a login QR code or share login codes.",
   },
   {
     name: "Carl-bot",
+    practiced: true,
     evidence:
-      "The public invite included kick and ban powers. Decline those for a menu.",
+      "A regular practice member added and removed one harmless badge. Gated chat and staff alerts stayed hidden. We declined Kick Members, Ban Members, server management and mass mentions.",
     applicationId: "235148962103951360",
     steps:
-      "In a practice server start /reactionrole make as a manager. Pick the mapped room and a normal, removable reaction. Pair one emoji with the interest role. Leave automatic and sticky grants off. Remove the pairing if the role stays after reversing the reaction.",
+      "Start with one badge that grants no permissions. Place Carl-bot just above it. We tested Manage Roles, View Channels, Send Messages, Embed Links, Read Message History and Add Reactions. As a manager use /reactionrole make. Enter the menu room ID, then a title | description with {roles}. Reply none for no color. Send one emoji followed by the badge name, then done. React twice as a member and check the role appears and disappears. To detach it, use /reactionrole remove with that role and the menu message ID.",
     policy: "https://botlabs.gg/privacy-policy/",
     job: "menu",
     id: "235148962103951360",
@@ -133,7 +136,7 @@ export const catalog: Provider[] = [
   {
     name: "MEE6",
     evidence:
-      "Confirm the actual bot invitation. Signing into the dashboard alone does not identify it.",
+      "Add to Discord started with a login link. Confirm the actual bot invitation separately before granting anything.",
     policy: "https://mee6.xyz/privacy.html",
     steps:
       "In Welcome & Goodbye look for the public join message. Use the mapped room and one line of plain text. Leave private greetings, automatic roles, files and mass mentions off. If the switches are bundled or paid, keep a pinned welcome instead.",
@@ -146,7 +149,7 @@ export const catalog: Provider[] = [
   {
     name: "ProBot",
     evidence:
-      "Public invitation terms could not be confirmed. Check them before making a decision.",
+      "The Add to Discord link led to the Premium path during review. Verify the actual bot invitation and price before continuing.",
     steps:
       "Open Welcome in the dashboard. Under member join messages choose a channel message in the mapped room. Use text only and save. Leave private messages and welcome images off. Reopen the page and verify the saved destination.",
     policy: "https://probot.io/privacy-policy",
@@ -187,19 +190,22 @@ export const catalog: Provider[] = [
   },
   {
     name: "Ticket Tool",
+    applicationId: "557628352828014614",
+    policy: "https://tickettool.xyz/privacy-policy",
     evidence:
-      "Confirm permissions and transcript deletion terms first. Stop if all requested powers are mandatory.",
+      "We tested with an owner and one regular member. The member could open their own ticket and could not open the owner’s ticket or any of three closed rooms. Repeat with two regular members. A success message can hide a category error.",
     steps:
-      "In Panel Configs inspect one support panel. Put the button in the public read-only help room. Choose the separate private category for new tickets and a small helper team. Keep transcripts off until access and deletion are agreed. Fix the panel for future tickets, then check old rooms individually. Open a fresh ticket to test the new settings.",
+      "Run /setup where the bot can reply. Choose Create A Panel. Name it, select only trusted helpers and choose the private category. Leave the transcript destination empty for practice. Save and continue after each choice. Pick the public help room or finish and use /panel with the number in Edit & Manage Panels. Use Create ticket. The /new command has separate settings. If you see skipping this category, pause intake. Check the bot role has View Channels there. Keep everyone blocked. Look for misplaced rooms and check each one. Test a fresh ticket after the fix.",
     job: "tickets",
     site: "https://docs.tickettool.xyz/dashboard/panel-configs",
     cost: "Check panel and transcript limits.",
     review:
-      "Private conversations and transcripts. Review Manage Channels and ticket exceptions.",
+      "Private conversations and transcripts. We tested with Manage Roles, Manage Channels, Manage Messages, View Channels, Send Messages, Embed Links, Read Message History and Use Application Commands. Dashboard login also requested email and server membership. The in-Discord setup worked without it.",
   },
   {
     name: "Iris",
-    evidence: "Early access. Keep off unless moderation powers can be removed.",
+    evidence:
+      "Discord offered Kick Members, Ban Members and Moderate Members. Leave this off for alert-only use unless those powers can be removed.",
     applicationId: "1464611588442030196",
     steps:
       "Under Admin → Moderation → Honeypot inspect Trap channels. Require Log only, deletion off and a private staff destination. Never accept the default removal action. A room with posting blocked cannot prove an alert works. Leave it closed until a separate practice test.",
@@ -212,7 +218,8 @@ export const catalog: Provider[] = [
   },
   {
     name: "Garita",
-    evidence: "Decline Ban Members. Do not rely on an observation default.",
+    evidence:
+      "The public browser simulator logged the observation with zero softbans. The Discord invitation still asked for Ban Members, Kick Members and Manage Webhooks. Decline those powers.",
     applicationId: "1565150711870783618",
     steps:
       "Use the website simulator to compare Observation with enforcement without installing. Check for a private record and no deletion or removal. A simulation proves nothing about Discord delivery. Keep the module off and use manual staff reports.",
@@ -226,7 +233,7 @@ export const catalog: Provider[] = [
   {
     name: "YAGPDB",
     evidence:
-      "Confirm the invitation from the official control panel. Check for custom commands assigning the same role.",
+      "Add to server led to sign-in. Confirm the actual invitation separately. Check for custom commands assigning the same role.",
     steps:
       "In Self-assignable Roles create an interest group with only the mapped badge. Allow removal. Use the role menu creation command for that group in the mapped room. Check the emoji mapping. Remove the menu if a second choice or custom command can grant Member.",
     policy: "https://botlabs.gg/privacy-policy/",
@@ -239,7 +246,7 @@ export const catalog: Provider[] = [
   {
     name: "Sapphire",
     evidence:
-      "The general invite requests broad powers. Decline unrelated moderation and management.",
+      "Discord showed Administrator, server management, webhooks and moderation selected. Decline the default invitation for a badge.",
     applicationId: "678344927997853742",
     steps:
       "Inspect Message components. Look for a button that can toggle just the mapped interest. Label it with the badge name and provide a staff alternative. If you cannot confirm both add and remove actions in the dashboard, skip the button.",
@@ -266,7 +273,8 @@ export const catalog: Provider[] = [
   },
   {
     name: "ServerStats",
-    evidence: "Inspect channel management and isolate the counter area first.",
+    evidence:
+      "Discord requested Manage Channels, Connect and Attach Files. Check why each is needed and isolate the counter area before considering setup.",
     applicationId: "458276816071950337",
     steps:
       "Review /setup and its channel and template choices in practice. Use /counter list to check options. Choose only a server total. Skip per-role counters and extra channels. Confirm each generated room follows its category before keeping it.",

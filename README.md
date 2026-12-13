@@ -4,6 +4,14 @@ A Tech Daddy Digital desktop app for people who want to know who can see each ro
 
 **Coming Soon · Internal development build.** There is no signed release. Start with fictional data. **Migration visits can change a real server.** Use a disposable practice server only. Message publishing requires a saved owner project, a migration visit and separate approval for each post. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. A designated practice server has exercised a deep scan, private test-room creation, an owner-approved custom mention rule update, verified rule restoration and bot departure through the main-process services. The packaged walkthrough uses fictional responses. Broader live testing remains open.
 
+## Internal acceptance
+
+The packaged suite walks all nine sample views with the keyboard, checks visible focus and selected states, and runs axe on those views, Projects, the security preview and emergency recovery. Review every “Manual checks” line, especially contrast. Automated checks cannot confirm that the instructions make sense or that a screen reader announces the right change. Use only a fictional profile for accessibility logs. The permission suite compares detailed and batch calculations for 10,000 fictional members in one room. It does not measure a full server migration.
+
+For a first-time walkthrough, ask someone unfamiliar with Discord permissions to try the sample without coaching. Ask them to show who could see a room after a move, defer it, reopen the project and find help for a newcomer with private messages off. Have them explain when a real change would happen. Record confusing wording and missed focus by operating system, without names or account details. Repeat with keyboard only and with a screen reader. Stop release for a misleading pass, lost recovery, missing approval, unexpected access or exposed secrets.
+
+See the [provider guide](docs/providers.html) for the practice boundaries. Keep live tests outside CI. A successful ticket notice can accompany a skipped category. Confirm the actual location, try direct links from a different ordinary account, close the ticket and repeat. An owner can see private rooms and cannot substitute for a second ordinary member.
+
 ## Channel messages
 
 [Write and update a post](docs/messages.html) in Messages. Start with the copy option. The encrypted owner project stores the destination, dependencies, previous wording and bot receipt. Review files can include template text by choice and omit receipts. Use the latest project across visits. A new project or an old backup cannot discover existing posts by searching chat.
