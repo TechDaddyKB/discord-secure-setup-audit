@@ -1,3 +1,4 @@
+import { remapPosts } from "../src/posts";
 import type { Fix } from "../src/protection-schema";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -1007,6 +1008,7 @@ export function commitResult(p: Project, run: Run) {
   }
   const map = (id: string) =>
     Object.hasOwn(run.aliases, id) ? run.aliases[id] : id;
+  remapPosts(p, map);
   for (const item of Object.values(p.handoff?.tasks ?? {})) {
     if (item.room) item.room = map(item.room);
     if (item.role) item.role = map(item.role);

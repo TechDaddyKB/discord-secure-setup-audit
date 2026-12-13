@@ -24,6 +24,7 @@ const allowed = new Set([
   "check",
   "review",
   "migration",
+  "publish",
   "library",
   "installRules",
 ]);

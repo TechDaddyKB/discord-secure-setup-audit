@@ -1,3 +1,4 @@
+import { command } from "./publishing";
 import { type Assignment, lifetime, snapshot } from "./records";
 import {
   app,
@@ -82,6 +83,35 @@ ipcMain.handle("task", async (event, action, ...args) => {
     throw Error("Wait for the current operation.");
   if (action === "installRules")
     return library.install(z.number().int().parse(a));
+  if (action === "publish") {
+    confirming = true;
+    try {
+      const cmd = command.parse(a);
+      await projects.flush();
+      const { data, save } = projects.workspace(cmd.slot);
+      return await visits.migration(data.base.id, (v, active) =>
+        v.publish(
+          cmd,
+          data,
+          save,
+          active,
+          async (detail) =>
+            (
+              await dialog.showMessageBox(win, {
+                type: "warning",
+                buttons: ["Cancel", "Approve this post"],
+                cancelId: 0,
+                defaultId: 0,
+                message: "Review one channel message",
+                detail,
+              })
+            ).response === 1,
+        ),
+      );
+    } finally {
+      confirming = false;
+    }
+  }
   if (action === "migration") {
     confirming = true;
     try {

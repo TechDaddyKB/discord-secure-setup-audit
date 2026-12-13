@@ -1,3 +1,5 @@
+import { Publishing, type Command } from "./publishing";
+import type { Project } from "../src/model";
 import { inventory } from "./inventory";
 import { writeFix } from "./protections";
 import type { Step } from "./plan";
@@ -86,6 +88,39 @@ export class Visit {
     digest: string;
   };
   private owner = "";
+  private publisher = new Publishing();
+  private identity = "";
+  async publish(
+    a: Command,
+    p: Project,
+    save: (p: Project) => void,
+    active: () => boolean,
+    approve: (detail: string) => Promise<boolean>,
+  ) {
+    if (
+      !this.execution ||
+      this.checkOnly ||
+      !this.verified ||
+      this.ended ||
+      p.base.id !== this.guild
+    )
+      throw Error("Use a verified migration visit.");
+    const server = await this.scan(true);
+    return this.publisher.run(
+      a,
+      p,
+      save,
+      {
+        server,
+        bot: this.identity,
+        api: this.api,
+        active: () => !this.ended && active(),
+        ask: (r, d) => this.ask(r, d),
+        confirm: (d) => this.confirm(d),
+      },
+      approve,
+    );
+  }
   private authorized?: { run: string; steps: Step[] };
   revoke() {
     this.authorized = undefined;
@@ -150,6 +185,9 @@ export class Visit {
       throw Error(
         "Use a dedicated bot with just its own managed role. Do not use a moderation or verification bot.",
       );
+    if (this.identity && this.identity !== self.id)
+      throw Error("Bot identity changed.");
+    this.identity = self.id;
     this.owner = g.owner_id;
     this.attached = true;
     if (!(BigInt(own.permissions) & admin))

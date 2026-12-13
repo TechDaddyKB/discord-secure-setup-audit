@@ -2,7 +2,13 @@
 
 A Tech Daddy Digital desktop app for people who want to know who can see each room in their Discord server.
 
-**Coming Soon · Internal development build.** There is no signed release. Start with fictional data. **Migration visits can change a real server.** Use a disposable practice server only. Message publishing is disabled. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. A designated practice server has exercised a deep scan, private test-room creation, an owner-approved custom mention rule update, verified rule restoration and bot departure through the main-process services. The packaged walkthrough uses fictional responses. Broader live testing remains open.
+**Coming Soon · Internal development build.** There is no signed release. Start with fictional data. **Migration visits can change a real server.** Use a disposable practice server only. Message publishing requires a saved owner project, a migration visit and separate approval for each post. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. A designated practice server has exercised a deep scan, private test-room creation, an owner-approved custom mention rule update, verified rule restoration and bot departure through the main-process services. The packaged walkthrough uses fictional responses. Broader live testing remains open.
+
+## Channel messages
+
+[Write and update a post](docs/messages.html) in Messages. Start with the copy option. The encrypted owner project stores the destination, dependencies, previous wording and bot receipt. Review files can include template text by choice and omit receipts. Use the latest project across visits. A new project or an old backup cannot discover existing posts by searching chat.
+
+Run `node_modules/.bin/tsx --test tests/publishing.test.ts` or the full test suite. The packaged walkthrough exercises the native preview, simulated Discord confirmation, approved creation and revision, plus manual copy. No real tokens belong in CI. In a disposable server, create one clearly marked welcome with a service placeholder. End the visit, change the service in the same project and reconnect the same bot. Verify the stale notice, unchanged custom words, identical post ID, no pings, no second post and untouched owner messages. Compare the owner and ordinary member views after removal.
 
 ## Try it locally
 
@@ -87,4 +93,4 @@ Ordinary portable files include the owner's history and review mappings, with se
 
 Undo capture is opt-in during a deep scan. The main process stores previous human member assignments in separate authenticated .undo files with a per-project derived key. Local vault recovery alone does not transfer those files. Use a full backup for that purpose. Expiration defaults to 30 days. Cleanup runs at startup, while open and before use. Exported copies remain outside app control. Import filters expired entries and preserves the deadlines of valid entries.
 
-The packaged tests use isolated owner, reviewer and recovery profiles. They check the attachment proposal, rejection of the private move, persistence after restart, mock deep-scan capture, independent audit removal, full import and deletion. Run both Linux storage modes and the Windows and macOS packaged suites. No server changes are enabled.
+The packaged tests use isolated owner, reviewer and recovery profiles. They check the attachment proposal, rejection of the private move, persistence after restart, mock deep-scan capture, independent audit removal, full import and deletion. Run both Linux storage modes and the Windows and macOS packaged suites. Those offline review and file checks do not change a server.

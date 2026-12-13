@@ -1,3 +1,4 @@
+import { posts } from "./posts";
 import { handoff } from "./services";
 import { protection, preferences } from "./protection-schema";
 import { design } from "./design";
@@ -149,6 +150,7 @@ const layout = z.object({
 export const project = fields
   .extend({
     handoff: handoff.optional(),
+    posts: posts.optional(),
     layout: layout.optional(),
     defense: preferences.optional(),
     setup: design.optional(),
