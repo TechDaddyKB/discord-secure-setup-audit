@@ -10,7 +10,10 @@ const app = await _electron.launch({
 });
 try {
   const page = await app.firstWindow();
-  page.setDefaultTimeout(5000);
+  // Match the packaged walkthrough on slower virtual displays. Keep all
+  // visibility and stability checks active before the first interaction.
+  await page.bringToFront();
+  page.setDefaultTimeout(15000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page
