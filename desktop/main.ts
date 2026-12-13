@@ -1,24 +1,10 @@
-import {
-  app,
-  BrowserWindow,
-  ipcMain,
-  dialog,
-  safeStorage,
-  clipboard,
-} from "electron";
+import { app, BrowserWindow, ipcMain, dialog, clipboard } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import {
-  existsSync,
-  readdirSync,
-  writeFileSync,
-  renameSync,
-  readFileSync,
-  statSync,
-} from "node:fs";
-import { open, seal } from "./crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { Projects, atomic } from "./projects";
 import { client, Visit } from "./discord";
-import { project } from "../src/model";
+import { project, compare } from "../src/model";
 import { z } from "zod";
 const file = join(__dirname, "index.html");
 let win: BrowserWindow,
@@ -29,25 +15,7 @@ let win: BrowserWindow,
   timer: NodeJS.Timeout | undefined;
 const folder = app.getPath("userData"),
   pref = join(folder, "timeout.json");
-function storage() {
-  if (
-    !safeStorage.isEncryptionAvailable() ||
-    (process.platform === "linux" &&
-      !["gnome_libsecret", "kwallet", "kwallet5", "kwallet6"].includes(
-        safeStorage.getSelectedStorageBackend(),
-      ))
-  )
-    return;
-  return {
-    wrap: (v: string) => safeStorage.encryptString(v),
-    unwrap: (v: Buffer) => safeStorage.decryptString(v),
-  };
-}
-function atomic(path: string, body: string) {
-  const tmp = path + "." + crypto.randomUUID();
-  writeFileSync(tmp, body, { flag: "wx", mode: 0o600, flush: true });
-  renameSync(tmp, path);
-}
+let projects: Projects;
 async function end() {
   clearTimeout(timer);
   if (!visit) return "No active session.";
@@ -68,10 +36,6 @@ function reset() {
       win.webContents.send("notice", await end());
     }, minutes * 60000);
 }
-const slot = z.string().uuid();
-function local(id: string) {
-  return join(folder, slot.parse(id) + ".vault");
-}
 ipcMain.handle("task", async (event, action, ...args) => {
   if (
     event.sender !== win.webContents ||
@@ -88,70 +52,11 @@ ipcMain.handle("task", async (event, action, ...args) => {
     clipboard.writeText(z.string().max(2000).parse(a));
     return;
   }
-  if (action === "projects")
-    return readdirSync(folder)
-      .filter(
-        (name) =>
-          name.endsWith(".vault") && slot.safeParse(name.slice(0, -6)).success,
-      )
-      .map((name) => ({
-        id: name.slice(0, -6),
-        updated: statSync(join(folder, name)).mtimeMs,
-      }))
-      .sort((a, b) => b.updated - a.updated);
-  if (action === "status")
-    return {
-      secure: !!storage(),
-      minutes,
-      last: existsSync(join(folder, "last"))
-        ? readFileSync(join(folder, "last"), "utf8")
-        : "",
-    };
-  if (action === "save" || action === "export") {
-    const data = project.parse(a);
-    for (const s of [data.base, data.draft]) if (!d) s.members = undefined;
-    const value = seal(
-      data,
-      z.string().parse(b),
-      action === "save" ? storage() : undefined,
-    );
-    const dest =
-      action === "save"
-        ? local(c)
-        : (
-            await dialog.showSaveDialog(win, {
-              defaultPath: "Plan.vault",
-              filters: [{ name: "Encrypted plan", extensions: ["vault"] }],
-            })
-          ).filePath;
-    if (!dest) return false;
-    atomic(dest, value);
-    if (action === "save") atomic(join(folder, "last"), c);
-    return true;
-  }
-  if (action === "resume" || action === "import") {
-    const path =
-      action === "resume"
-        ? local(b)
-        : (
-            await dialog.showOpenDialog(win, {
-              properties: ["openFile"],
-              filters: [{ name: "Encrypted plan", extensions: ["vault"] }],
-            })
-          ).filePaths[0];
-    if (!path) return;
-    try {
-      if (statSync(path).size > 32000000) throw Error();
-      return open(
-        readFileSync(path, "utf8"),
-        a,
-        action === "resume" ? storage() : undefined,
-      );
-    } catch {
-      throw Error(
-        "Cannot open this file. Check the passphrase and file version.",
-      );
-    }
+  if (action === "status") return { ...(await projects.status()), minutes };
+  if (projects.handles(action)) return projects.request(win, action, args);
+  if (action === "preview") {
+    const { base, draft } = project.parse(a);
+    return compare(base, draft);
   }
   if (busy) throw Error("Wait for the current operation.");
   busy = true;
@@ -188,6 +93,7 @@ ipcMain.handle("task", async (event, action, ...args) => {
 if (!app.requestSingleInstanceLock()) app.quit();
 else
   app.whenReady().then(() => {
+    projects = new Projects(folder);
     if (existsSync(pref))
       minutes = z
         .number()
@@ -217,14 +123,13 @@ else
     );
     win.on("close", async (e) => {
       if (closing) return;
-      if (busy || visit) {
-        e.preventDefault();
-        if (busy) return;
-        const result = await end();
-        dialog.showMessageBoxSync(win, { message: result });
-        closing = true;
-        win.close();
-      }
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      await projects.flush();
+      if (visit) dialog.showMessageBoxSync(win, { message: await end() });
+      closing = true;
+      win.close();
     });
     win.loadFile(file);
   });

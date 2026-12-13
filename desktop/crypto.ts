@@ -50,7 +50,7 @@ export function seal(data: Project, pass: string, os?: Store) {
     tag: b64(cipher.getAuthTag()),
   });
 }
-export function open(text: string, pass: string, os?: Store) {
+export function open(text: string, pass: string, os?: Pick<Store, "unwrap">) {
   if (text.length > 32000000) throw Error("File too large");
   const v = envelope.parse(JSON.parse(text));
   if (

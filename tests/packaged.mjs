@@ -1,0 +1,164 @@
+import { _electron } from "playwright-core";
+import {
+  readFileSync,
+  mkdtempSync,
+  rmSync,
+  readdirSync,
+  existsSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+const executablePath = readFileSync("out/executable.txt", "utf8").trim();
+const root = mkdtempSync(join(tmpdir(), "packaged-test-"));
+const fallback = process.argv.includes("--fallback");
+const local = join(root, "local");
+let app;
+async function launch(profile) {
+  const args = [
+    "--user-data-dir=" + profile,
+    "--disable-background-networking",
+  ];
+  if (process.platform === "linux")
+    args.push("--password-store=" + (fallback ? "basic" : "gnome-libsecret"));
+  app = await _electron.launch({
+    executablePath,
+    args,
+    chromiumSandbox: true,
+    timeout: 45000,
+  });
+  const page = await app.firstWindow();
+  page.setDefaultTimeout(15000);
+  await page.getByText("Encrypted projects & backups").waitFor();
+  const config = await app.evaluate(({ app, BrowserWindow, safeStorage }) => {
+    const w = BrowserWindow.getAllWindows()[0];
+    const prefs = w.webContents.getLastWebPreferences();
+    return {
+      packaged: app.isPackaged,
+      backend:
+        process.platform === "linux"
+          ? safeStorage.getSelectedStorageBackend()
+          : process.platform,
+      sandbox: prefs.sandbox,
+      isolation: prefs.contextIsolation,
+      node: prefs.nodeIntegration,
+      path: app.getPath("userData"),
+    };
+  });
+  console.log(config);
+  assert.equal(config.path, profile);
+  assert.ok(
+    config.packaged && config.sandbox && config.isolation && !config.node,
+  );
+  assert.equal(await page.evaluate(() => typeof window.require), "undefined");
+  assert.equal(await page.evaluate(() => typeof window.process), "undefined");
+  const status = await page.evaluate(() => window.desktop.call("status"));
+  console.log("Secure storage", status.secure);
+  assert.equal(status.secure, !fallback);
+  await page.context().setOffline(true);
+  return page;
+}
+const recoveryFile = join(root, "recovery.txt");
+const archive = join(root, "portable.vault");
+const portable = "fictional portable passphrase";
+const password = fallback ? "fictional local passphrase" : "";
+async function saveTo(path) {
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = async () => ({ filePath, canceled: false });
+  }, path);
+}
+async function readFrom(path) {
+  await app.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = async () => ({
+      filePaths: [path],
+      canceled: false,
+    });
+  }, path);
+}
+async function localPassword(page, value) {
+  const field = page.getByLabel("Local passphrase");
+  if (!(await field.isVisible()))
+    await page.getByText("Encrypted projects & backups").click();
+  await field.fill(value);
+}
+async function compare(page) {
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  for (const line of [
+    "old-reports → Community · review access",
+    "History risk · Member could read older messages in old-reports. Create a fresh channel instead.",
+    "Member gains old-reports",
+    "Member can now post in old-reports",
+  ]) {
+    await page.getByText(line, { exact: true }).waitFor();
+  }
+  await page.getByText(/Saved locally/).waitFor();
+}
+async function stop() {
+  await app.close();
+  app = undefined;
+}
+try {
+  let page = await launch(local);
+  if (fallback) {
+    await page.getByText("Explore a sample audit").click();
+    await page.getByText(/Unsaved ·/).waitFor();
+    assert.ok(!readdirSync(local).some((x) => x.endsWith(".vault")));
+    await page.getByRole("button", { name: "Project", exact: true }).click();
+    await localPassword(page, password);
+    await page.getByText("Enable encrypted saving").click();
+  } else await page.getByText("Explore a sample audit").click();
+  await page.getByText(/Saved locally/).waitFor();
+  await saveTo(recoveryFile);
+  await page.getByRole("button", { name: "Save recovery key" }).click();
+  await page
+    .getByText("Recovery enabled. Store your key and file separately.")
+    .waitFor();
+  assert.ok(existsSync(recoveryFile));
+  await page.getByText("Visual editor").click();
+  page.on("dialog", (d) => d.accept());
+  await page
+    .locator("article")
+    .filter({ hasText: "#old-reports" })
+    .getByRole("combobox")
+    .selectOption({ label: "Community" });
+  await compare(page);
+  await stop();
+  const path = join(
+    local,
+    readFileSync(join(local, "last"), "utf8") + ".vault",
+  );
+  const text = readFileSync(path, "utf8");
+  const code = readFileSync(recoveryFile, "utf8").split("\n")[2];
+  assert.equal(JSON.parse(text).header.system, !fallback);
+  assert.ok(!text.includes("old-reports") && !text.includes(code));
+  page = await launch(local);
+  await localPassword(page, password);
+  await page.getByText("Resume last project").click();
+  await compare(page);
+  await page.getByRole("button", { name: "Project", exact: true }).click();
+  await saveTo(archive);
+  await page.getByLabel("Portable file password").fill(portable);
+  await page.getByRole("button", { name: "Export encrypted backup" }).click();
+  await page.getByText("Encrypted backup exported.").waitFor();
+  await stop();
+  page = await launch(join(root, "other"));
+  await localPassword(page, "another account password");
+  await readFrom(path);
+  await page.getByText("Recover a project").click();
+  await page.getByLabel("Recovery key", { exact: true }).fill(code);
+  await page.getByText("Choose surviving project file").click();
+  await compare(page);
+  assert.ok(readFileSync(path, "utf8") === text);
+  await page.getByText("← Projects").click();
+  await localPassword(page, "new project password");
+  await readFrom(archive);
+  await page.getByLabel("Portable file password").fill(portable);
+  await page.getByText("Open encrypted file").click();
+  await compare(page);
+  console.log(
+    "Packaged offline preview, restart, recovery and portable import passed.",
+  );
+} finally {
+  await app?.close();
+  rmSync(root, { recursive: true, force: true });
+}
