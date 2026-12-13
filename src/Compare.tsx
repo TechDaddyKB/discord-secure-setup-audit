@@ -4,6 +4,7 @@ import {
   get,
   inside,
   mismatch,
+  pendingDesign,
   preferences,
   rooms,
   tasks,
@@ -72,6 +73,7 @@ export function LayoutCompare({
 }: Props & { live?: Server }) {
   const l = preferences(p),
     pending = tasks(p).filter((t) => !l.done.includes(t.key));
+  const waiting = pendingDesign(p);
   const conflicts = live ? driftRows(p, live) : [];
   return (
     <>
@@ -120,8 +122,13 @@ export function LayoutCompare({
           ))}
         </section>
       )}
-      <details open={pending.length > 0}>
-        <summary>Waiting for a decision · {pending.length}</summary>
+      <details open={pending.length + waiting.length > 0}>
+        <summary>
+          Waiting for a decision · {pending.length + waiting.length}
+        </summary>
+        {waiting.map((line) => (
+          <p key={line}>Waiting · {line}</p>
+        ))}
         {pending.map((t) => (
           <p key={t.key}>
             {l.skipped.includes(t.key) ? "Skipped" : "Waiting"} · {t.title}

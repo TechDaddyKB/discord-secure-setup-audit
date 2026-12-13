@@ -6,6 +6,13 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 6 server templates and questionnaire
+
+- Mix thirteen templates and customize activities, roles, membership, safety and optional services before building a local draft.
+- Preview combined rooms and decide whether streams and events share announcements. Keep different audiences separate.
+- Reuse the questionnaire for Complete Redesign. Match roles explicitly, preserve existing rooms and check onboarding without opening private history.
+- Reopen the original checklist alongside current decisions. Keep questionnaire answers and role mappings out of sanitized reviews.
+
 ## Phase 5 guided reorganization
 
 - Start in Guided and keep one draft across Visual editor and Compare. Choose a strategy, skip a question or revisit a decision.

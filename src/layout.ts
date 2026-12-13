@@ -15,7 +15,14 @@ import {
 import { bit, mask, known } from "./catalog";
 import { gaps, resolve } from "./permissions";
 import { children, effects } from "./policy";
-import { generate, templates } from "./templates";
+import {
+  buildDraft,
+  roomPolicy,
+  makeRole,
+  roleNames,
+  templates,
+} from "./templates";
+import { initial, outline, selectActivity, type Design } from "./design";
 
 export type Layout = NonNullable<Project["layout"]>;
 export const categories = (s: Server) => s.rooms.filter((x) => x.type === 4);
@@ -348,6 +355,127 @@ export function historyGain(a: Server, b: Server, c: Room, d: Room) {
     )
   );
 }
+export function redesign(p: Project): Design {
+  const l = preferences(p);
+  if (l.design)
+    return {
+      ...l.design,
+      onboarding: p.draft.onboarding || l.design.onboarding,
+    };
+  const d = initial(
+    Object.hasOwn(templates, l.template) ? l.template : "General Community",
+  );
+  d.onboarding = p.draft.onboarding;
+  if (p.profile === "Relaxed" || p.profile === "Strict")
+    d.moderation = p.profile;
+  d.membership =
+    p.membership === "Private" || p.membership === "Hybrid"
+      ? p.membership
+      : p.membership === "Open"
+        ? "Open"
+        : "Verified";
+  return l.voice ? selectActivity(d, "voice", true) : d;
+}
+export function binding(p: Project, key: string) {
+  const l = preferences(p);
+  if (!Object.hasOwn(roleNames, key)) return undefined;
+  // Only a saved legacy redesign may have an explicit audience without bindings.
+  const id =
+    l.bindings?.[key] ??
+    (key === "Member" && p.layout && !l.design ? l.audience : undefined);
+  if (Object.entries(l.bindings ?? {}).some(([k, v]) => k !== key && v === id))
+    return undefined;
+  return p.draft.roles.find(
+    (r) =>
+      r.id === id &&
+      r.id !== p.draft.id &&
+      !r.managed &&
+      !(BigInt(r.permissions) & 8n),
+  )?.id;
+}
+export function bindRole(p: Project, key: string, choice: string) {
+  const d = redesign(p),
+    keys = outline(d).roleKeys;
+  if (p.mode === "Check Only" || !keys.includes(key))
+    throw Error("Check the requested role.");
+  let id = choice;
+  if (choice === "create") {
+    id = crypto.randomUUID();
+    const role = makeRole(key, d, id);
+    role.position = 1;
+    for (let i = 1; p.draft.roles.some((r) => r.name === role.name); i++)
+      role.name =
+        roleNames[key] + (i === 1 ? " (planned)" : " (planned " + i + ")");
+    p.draft.roles.push(role);
+  } else if (
+    choice &&
+    (!p.draft.roles.some(
+      (r) =>
+        r.id === choice &&
+        r.id !== p.draft.id &&
+        !r.managed &&
+        !(BigInt(r.permissions) & 8n),
+    ) ||
+      keys.some((k) => k !== key && binding(p, k) === choice))
+  )
+    throw Error("Choose a separate, unmanaged role without Administrator.");
+  const bindings = { ...preferences(p).bindings };
+  for (const k of Object.keys(bindings))
+    if (bindings[k] === id) delete bindings[k];
+  if (id) bindings[key] = id;
+  else delete bindings[key];
+  configure(p, { bindings, design: d, done: [], skipped: [] });
+}
+export function pendingDesign(p: Project) {
+  if (preferences(p).strategy !== "Complete Redesign") return [];
+  const d = redesign(p),
+    plan = outline(d);
+  const lines = plan.roleKeys
+    .filter((key) => !binding(p, key))
+    .map((key) => "Choose a role for " + roleNames[key]);
+  if (plan.unresolved)
+    lines.unshift("Decide whether stream and event notices share a room");
+  if (d.onboarding && !p.draft.onboarding)
+    lines.push("Review the public onboarding entrance");
+  return lines;
+}
+export const checkEntrance = (s: Server) =>
+  s.advanced ||
+  !!s.defaults.length ||
+  s.rooms.some((x) => x.policy === "entry") ||
+  s.security.some((x) => x.includes("Onboarding status unknown"));
+export function addEntrance(p: Project) {
+  const s = p.draft,
+    d = redesign(p);
+  if (
+    p.mode === "Check Only" ||
+    !d.onboarding ||
+    s.onboarding ||
+    checkEntrance(s)
+  )
+    throw Error("Review existing onboarding in Discord first.");
+  const model = buildDraft(s.name, d).draft;
+  const parent = crypto.randomUUID();
+  for (const room of model.rooms.filter(
+    (r) => r.policy === "entry" || model.defaults.includes(r.id),
+  )) {
+    const cat = room.type === 4;
+    room.id = cat ? parent : crypto.randomUUID();
+    if (!cat) {
+      room.parent_id = parent;
+      s.defaults.push(room.id);
+    }
+    if (s.rooms.some((c) => c.name === room.name)) {
+      const prefix = cat ? "Welcome (onboarding)" : "start-" + room.name;
+      room.name = prefix;
+      for (let i = 2; s.rooms.some((c) => c.name === room.name); i++)
+        room.name = prefix + "-" + i;
+    }
+    for (const row of room.permission_overwrites) row.id = s.id;
+    s.rooms.push(room);
+  }
+  s.onboarding = true;
+}
 export type Task = {
   key: string;
   title: string;
@@ -367,17 +495,6 @@ export function tasks(p: Project) {
   const s = p.draft,
     l = preferences(p),
     all: Task[] = [];
-  if (
-    l.strategy === strategies[2] &&
-    !s.roles.some((r) => r.id === l.audience && !r.managed)
-  )
-    return [
-      {
-        key: "audience",
-        title: "Choose an available audience first",
-        why: "The previous role is unavailable. Choose a new one above.",
-      },
-    ] as Task[];
   const custom = l.strategy === strategies[3];
   const includes = (kind: string, id: string) =>
     !custom || l.selected.includes(kind + ":" + id);
@@ -393,78 +510,53 @@ export function tasks(p: Project) {
     });
   }
   if (l.strategy === strategies[2]) {
-    const model = generate(
-      s.name,
-      [Object.hasOwn(templates, l.template) ? l.template : "General Community"],
-      l.audience === s.id ? "Open" : "Verified",
-      false,
-    ).draft;
-    for (const r of [
-      ...rooms(model),
-      ...(l.voice
-        ? [
-            {
-              ...rooms(model).find((x) => x.name === "general")!,
-              name: "Voice lounge",
-              type: 2,
-            },
-          ]
-        : []),
-    ]) {
-      const cat = follows(model, r)!;
-      const c = rooms(s).find(
-        (x) =>
-          x.name.toLowerCase() === r.name.toLowerCase() && x.type === r.type,
+    const d = redesign(p),
+      plan = outline(d);
+    if (plan.unresolved) return [];
+    for (const x of plan.spaces) {
+      if (d.onboarding && x.category === "Welcome") continue;
+      const id = binding(p, x.audience);
+      if (plan.roleKeys.includes(x.audience) && !id) continue;
+      const type = x.mode === "voice" ? 2 : 0;
+      const rows = roomPolicy(x, s.id, id);
+      const matches = rooms(s).filter(
+        (r) => r.type === type && r.name.toLowerCase() === x.name.toLowerCase(),
       );
-      if (c) {
-        if (
-          follows(s, c)?.name === cat.name &&
+      const category = x.category;
+      const item = { name: x.name, type, category, rows };
+      const compatible = matches.find(
+        (c) =>
+          follows(s, c)?.id === templatePlacement(s, item, c).id &&
+          movable(s, c) &&
           !mismatch(s, c) &&
-          cat.name !== "Community"
-        )
-          continue;
-        const plan = planRoom(
-          s,
+          rules(c) === rules({ ...c, permission_overwrites: rows }),
+      );
+      if (compatible && matches.length === 1) {
+        mapped.add(compatible.id);
+        continue;
+      }
+      const c = matches.length === 1 ? matches[0] : undefined;
+      if (c && movable(s, c)) {
+        const target = templatePlacement(s, item);
+        offer(
           c,
-          cat.name === "Community" ? "verified" : "keep",
-          cat.name,
-          l.audience,
-          true,
-        );
-        if (plan.target.id !== c.parent_id || mismatch(s, c))
-          offer(
-            c,
-            plan,
-            "Keep the existing room, link and messages. Check who gains access.",
-          );
-        mapped.add(c.id);
-      } else {
-        const target = structuredClone(cat);
-        target.permission_overwrites = [];
-        if (cat.name === "Community")
-          target.permission_overwrites = desired(
-            s,
+          {
+            room: c.id,
             target,
-            "verified",
-            l.audience,
-          ).permission_overwrites;
-        else if (cat.name === "Staff") {
-          changeRule(target, s.id, view, "Deny");
-          const staff = s.roles.find(
-            (x) => x.name.toLowerCase() === "moderator",
-          );
-          if (staff) changeRule(target, staff.id, view, "Allow");
-        } else changeRule(target, s.id, send, "Deny");
-        all.push({
-          key: "new:" + r.name,
-          title: "Add " + r.name + " to " + cat.name + "?",
-          why: "No matching room was found. Create an empty room or map an existing one.",
-          create: {
-            name: r.name,
-            type: r.type,
-            category: cat.name,
-            rows: target.permission_overwrites,
+            create: !get(s, target.id),
+            reason:
+              "Review the proposed category rules before moving this existing room.",
           },
+          "An existing room has this name. Keep its link and history only if the audience is right.",
+        );
+      } else {
+        all.push({
+          key: "new:" + x.name,
+          title: "Add " + x.name + " to " + category + "?",
+          why: matches.length
+            ? "Similar rooms need review. Keep them separate or explicitly choose an eligible room."
+            : "Create an empty room or map an existing one.",
+          create: item,
         });
       }
     }
@@ -563,23 +655,29 @@ export function tasks(p: Project) {
 export function templatePlacement(
   s: Server,
   item: NonNullable<Task["create"]>,
+  child?: Room,
 ) {
-  const cat = categories(s).find(
-    (c) =>
-      c.name === item.category &&
-      available(s, c) &&
-      rules(c) === rules({ ...c, permission_overwrites: item.rows }),
-  );
-  return (
-    cat ?? {
-      id: crypto.randomUUID(),
-      parent_id: null,
-      type: 4,
-      policy: "ordinary" as const,
-      name: item.category,
-      permission_overwrites: item.rows,
-    }
-  );
+  const cats = categories(s);
+  // Reuse a compatible template destination, keeping different policies visibly distinct.
+  let name = item.category;
+  for (let i = 1; cats.some((c) => c.name === name); i++) {
+    const match = cats.find(
+      (c) =>
+        c.name === name &&
+        available(s, c, child) &&
+        rules(c) === rules({ ...c, permission_overwrites: item.rows }),
+    );
+    if (match) return match;
+    name = item.category + (i === 1 ? " (planned)" : " (planned " + i + ")");
+  }
+  return {
+    id: crypto.randomUUID(),
+    parent_id: null,
+    type: 4,
+    policy: "ordinary" as const,
+    name,
+    permission_overwrites: item.rows,
+  };
 }
 export function addTemplateRoom(
   p: Project,

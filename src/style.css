@@ -288,3 +288,35 @@ dialog .row {
     max-height: 56vh;
   }
 }
+.template-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.template-list article {
+  margin: 0;
+}
+.template-list p {
+  margin: 5px 0;
+  font-size: 15px;
+}
+.planner select {
+  display: block;
+  margin: 5px 0;
+  width: 100%;
+}
+.planner fieldset {
+  min-width: 0;
+  margin: 14px 0;
+}
+.planner legend {
+  font-weight: 600;
+  color: var(--accent);
+}
+.planner .row {
+  margin-top: 16px;
+}
+.planner li {
+  margin: 8px 0;
+}

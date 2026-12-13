@@ -13,7 +13,8 @@ import { Editor } from "./Editor";
 import { LayoutCompare, ReviewChange } from "./Compare";
 import { accept, impact } from "./changes";
 import { decide } from "./layout";
-import { generate, memberships, templates } from "./templates";
+import { Planner, Summary } from "./Planner";
+import { generate, memberships } from "./templates";
 declare global {
   interface Window {
     desktop: {
@@ -83,10 +84,6 @@ function App() {
     [pass, key] = useState(""),
     [portable, password] = useState(""),
     [retain, keep] = useState(false);
-  const [name, title] = useState("My community"),
-    [features, featuresSet] = useState(["General Community"]),
-    [membership, join] = useState("Verified"),
-    [onboarding, onboard] = useState(false);
   const [token, secret] = useState(""),
     [guild, target] = useState(""),
     [label, match] = useState(""),
@@ -248,9 +245,6 @@ function App() {
       say(e instanceof Error ? e.message : "Check your selection.");
     }
   }
-  function toggle(v: string[], k: string) {
-    return v.includes(k) ? v.filter((x) => x !== k) : [...v, k];
-  }
   const s = p?.draft,
     locked = p?.mode === "Check Only";
   const status = (
@@ -359,12 +353,16 @@ function App() {
                 } else
                   start(
                     {
-                      ...generate(
-                        server.name,
-                        [],
-                        "Verified",
-                        server.onboarding,
-                      ),
+                      ...generate(server.name, [], "Verified", false),
+                      setup: undefined,
+                      messages: [
+                        "Welcome to " +
+                          server.name +
+                          "! Please review the server rules.",
+                        "Respect others. Never share passwords or login codes.",
+                        "Ask staff how to confirm access.",
+                        "Contact staff privately for help.",
+                      ],
                       mode: data.checkOnly ? "Check Only" : "Review",
                       base: server,
                       draft: structuredClone(server),
@@ -851,63 +849,7 @@ function App() {
             {status}
             {!connected && files}
             <div className="grid">
-              <section>
-                <b>01 / Start fresh</b>
-                <h2>Plan a server</h2>
-                <label>
-                  Server name{" "}
-                  <input
-                    maxLength={100}
-                    value={name}
-                    onChange={(e) => title(e.target.value)}
-                  />
-                </label>
-                {choose(
-                  "Starting template",
-                  features[0],
-                  Object.keys(templates),
-                  (x) => featuresSet([x]),
-                )}
-                <details>
-                  <summary>Combine activities</summary>
-                  {Object.keys(templates)
-                    .filter((x) => x !== features[0])
-                    .map((x) => (
-                      <div key={x}>
-                        {tick(x, features.includes(x), () =>
-                          featuresSet(toggle(features, x)),
-                        )}
-                      </div>
-                    ))}
-                  <p>
-                    Shared rooms appear once. Review the combined list before
-                    using it.
-                  </p>
-                </details>
-                {choose("Who can join?", membership, memberships, join)}
-                <p>
-                  Open lets everyone participate. Choose Verified for a bot
-                  check, Private for staff approval, or Hybrid for a public
-                  lobby and protected rooms.
-                </p>
-                {tick("Use Community Onboarding", onboarding, onboard)}
-                <p>
-                  New members choose interests and channels. Standard setup
-                  needs seven default channels, five open for chat.{" "}
-                  {onboarding
-                    ? "This makes the welcome area public even for private communities. Review it carefully."
-                    : "Leave off to keep new arrivals quiet."}
-                </p>
-                <button
-                  className="primary"
-                  disabled={!name.trim() || busy || connected}
-                  onClick={() =>
-                    start(generate(name, features, membership, onboarding))
-                  }
-                >
-                  Build my draft
-                </button>
-              </section>
+              <Planner start={start} disabled={busy || connected} />
               {connection}
             </div>
           </>
@@ -996,6 +938,12 @@ function App() {
             </nav>
             {tab === "Guided" && (
               <>
+                {p.setup && (
+                  <details>
+                    <summary>Original template and setup checklist</summary>
+                    <Summary d={p.setup} />
+                  </details>
+                )}
                 <Guided p={p} edit={edit} go={go} />
                 <Updates data={library} update={setLibrary} />
                 <details>

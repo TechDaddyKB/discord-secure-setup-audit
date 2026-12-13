@@ -14,6 +14,8 @@ node node_modules/electron/install.js
 npm start
 ```
 
+For a new server, follow the [template walkthrough](docs/templates.html). Combine Gaming Community and Streamer / Content Creator, compare separate and shared notices and check the two private audiences. Choose Complete Redesign in an existing draft for the same questionnaire and explicit role mapping. No bot is needed for a fictional plan.
+
 Choose **Explore a sample audit** and follow the [one-room practice guide](docs/layout.html). Start in Guided, select Custom Scope and choose only #announcements. Defer the move first, then revisit it and approve News. Verify the other rooms in Compare. In Visual editor, try moving #old-reports into Community and preview the safer empty-room option. See the [practice guide](docs/index.html).
 
 The desktop app stores encrypted drafts under the Electron user data directory. Open All local projects to select a save by date. Names remain encrypted. Use a separate password for portable files. We strongly recommend saving or printing the optional recovery key when starting a project. Keep it separate from the local .vault file. The key unlocks a surviving local file without the original account or passphrase. Portable files always require their own password. Never put secrets in messages or notes.

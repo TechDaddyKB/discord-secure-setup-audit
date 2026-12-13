@@ -1,3 +1,4 @@
+import { design } from "./design";
 import { list } from "./catalog";
 import { access } from "./permissions";
 export { access } from "./permissions";
@@ -135,10 +136,13 @@ const layout = z.object({
   audience: id,
   voice: z.boolean(),
   focus: id.optional(),
+  design: design.optional(),
+  bindings: z.record(id, id).optional(),
 });
 export const project = fields
   .extend({
     layout: layout.optional(),
+    setup: design.optional(),
     review: invitation.optional(),
     proposedPolicies: fields.shape.policies,
     sent: z.array(sent).optional(),
@@ -234,6 +238,32 @@ export function sync(s: Server, c: Room, cat: Room) {
   c.parent_id = cat.id;
   c.permission_overwrites = structuredClone(cat.permission_overwrites);
 }
+export function onboardingStatus(s: Server) {
+  const active = s.rooms.filter(
+    (c) => c.type === 0 && s.defaults.includes(c.id) && !c.incomplete,
+  );
+  const visible = active.filter((c) => access(s, c, []) & view);
+  const chat = visible.filter((c) => access(s, c, []) & send);
+  const counts =
+    visible.length +
+    " visible default text rooms · " +
+    chat.length +
+    " open for chat.";
+  const ready =
+    s.onboarding && !s.advanced && visible.length >= 7 && chat.length >= 5;
+  const message = !s.onboarding
+    ? "Onboarding is off."
+    : s.advanced
+      ? "Advanced onboarding uses questions too. " +
+        counts +
+        " Confirm the combined requirements in Discord."
+      : (ready
+          ? "Standard onboarding counts met. "
+          : "Review standard onboarding in Discord. ") +
+        counts +
+        " Aim for seven and five. Never open a private room to meet this count.";
+  return { ready, message };
+}
 export function audit(s: Server, checks = dangers) {
   const issues = [...s.security];
   for (const r of s.roles)
@@ -277,26 +307,8 @@ export function audit(s: Server, checks = dangers) {
               why,
           );
   }
-  if (s.onboarding) {
-    const defaults = s.rooms.filter(
-      (c) => s.defaults.includes(c.id) && c.type === 0,
-    );
-    const writable = defaults.filter(
-      (c) => (access(s, c, []) & (view | send)) === (view | send),
-    );
-    if (s.advanced)
-      issues.push(
-        "Advanced onboarding uses questions too. Confirm the requirements in Discord.",
-      );
-    else if (defaults.length < 7 || writable.length < 5)
-      issues.push(
-        "Review standard onboarding in Discord. Found " +
-          defaults.length +
-          " default text rooms and " +
-          writable.length +
-          " where everyone can chat. Aim for seven and five. Never open a private room to meet this count.",
-      );
-  }
+  const status = onboardingStatus(s);
+  if (s.onboarding && !status.ready) issues.push(status.message);
   return issues;
 }
 export function compare(base: Server, draft: Server) {
