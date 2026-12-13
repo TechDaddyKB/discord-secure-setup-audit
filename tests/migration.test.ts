@@ -785,3 +785,51 @@ test("Phase 11.1 · a resident service handles the deadline separately and a fre
   );
   assert.equal(tx.count(), 1);
 });
+
+test("Two fictional ticket authors stay separate during repair, fresh intake and closure", async () => {
+  const { s, p, o } = ticketFixture();
+  const first = room(s, snow(13))!;
+  const misplaced = {
+    ...structuredClone(first),
+    id: snow(50),
+    parent_id: null,
+    name: "closed-0001",
+  };
+  misplaced.permission_overwrites = misplaced.permission_overwrites.filter(
+    (x) => !x.type,
+  );
+  changeRule(misplaced, member, view, "Deny");
+  for (const server of [s, p.base, p.draft])
+    server.rooms.push(structuredClone(misplaced));
+  const check = (c: Room, author?: string) => {
+    for (const m of s.members!.filter((m) => !m.owner)) {
+      const result = resolve(s, c, m.roles, m);
+      assert.deepEqual(result.unknown, []);
+      assert.equal(
+        result.value & (view | history | send),
+        m.ref === author || m.ref === "moderator" ? view | history | send : 0n,
+        c.name + " " + m.ref,
+      );
+    }
+  };
+  const run = repair(p, s, o, lib);
+  await execute(run, transport(s).port, memory, lib);
+  const repaired = room(s, snow(13))!;
+  check(repaired, "regular");
+  assert.deepEqual(room(s, misplaced.id), misplaced);
+  check(misplaced);
+  const fresh = {
+    ...structuredClone(repaired),
+    id: snow(51),
+    name: "ticket-0002",
+  };
+  fresh.permission_overwrites.find((x) => x.type)!.id = "other";
+  s.rooms.push(fresh);
+  check(fresh, "other");
+  check(repaired, "regular");
+  for (const c of [fresh, repaired])
+    c.permission_overwrites = c.permission_overwrites.filter((x) => !x.type);
+  check(fresh);
+  check(repaired);
+  check(misplaced);
+});

@@ -3,6 +3,8 @@ import { resolve, type Role } from "./permissions";
 import { follows, rules, type Project, type Server, type Room } from "./model";
 import {
   catalog,
+  practice,
+  ticketKeys,
   handoff,
   jobs,
   identity,
@@ -191,9 +193,16 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     notes.push(
       "An installed check requires an external website. Keep manual approval unless you allow web checks.",
     );
+  const unsuitable = matches.some((r) =>
+    catalog.some((c) => c.id === r.botId && c.rating === "Not Recommended"),
+  );
+  if (unsuitable)
+    notes.push(
+      "This installed service is not recommended for this job. Keep the manual alternative.",
+    );
   const suggestion = native
     ? "Discord"
-    : conflicts
+    : conflicts || unsuitable
       ? "Manual"
       : selected || matches.length
         ? "Installed"
@@ -368,13 +377,20 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
         );
         canRecordTicket = false;
       }
+      const complete = ticketKeys.every((k) => t.ticketChecks?.includes(k));
       notes.push(
         "New ticket test · owner report · " +
           (canRecordTicket
-            ? (t.ticketResult ?? "Not checked")
+            ? t.ticketResult === "Failed"
+              ? "Failed"
+              : complete
+                ? "Passed"
+                : "Not checked"
             : "Not checked") +
           ". This does not verify existing tickets.",
       );
+      if (canRecordTicket && !complete && t.ticketResult !== "Failed")
+        blockers.push("Finish every new ticket check before reopening intake.");
       if (canRecordTicket && t.ticketResult === "Failed")
         blockers.push(
           "Close intake and review the provider panel before another test.",
@@ -573,7 +589,7 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     );
   if (
     method === "Installed" &&
-    (old || provider?.job !== j || !provider.practiced)
+    (old || provider?.job !== j || provider.rating !== "Tested")
   )
     blockers.push(
       "No current practice result for this service and job. Review it independently before relying on it.",
@@ -592,7 +608,7 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     !matches.some((r) => BigInt(r.permissions) & 8n) &&
     provider?.job === j &&
     (!needsSite || h.web)
-      ? provider.evidence + " " + provider.steps
+      ? practice(provider) + " " + provider.steps
       : undefined;
   if (!old && method === "Research" && candidate?.name === "Dyno")
     notes.push(

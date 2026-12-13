@@ -31,6 +31,7 @@ function clearTests(p: Project) {
     delete item.configured;
     delete item.tested;
     delete item.ticketResult;
+    delete item.ticketChecks;
   }
 }
 export function checkpoint(p: Project, s: Server, observed = false) {

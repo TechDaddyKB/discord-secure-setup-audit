@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Added dated evidence, limits and a way back for 15 provider recipes. New ticket reports require two ordinary members, an assigned helper, placement and closed-room checks. Older single pass reports require a fresh check. Added a staff route for members who cannot complete web verification.
+
 Introduced the desktop development build, fictional server walkthrough, encrypted planning files, role simulator, experimental read-only configuration scan and practice guide. No stable binaries are available.
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
