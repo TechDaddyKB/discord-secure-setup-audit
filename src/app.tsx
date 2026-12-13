@@ -1,3 +1,5 @@
+import { needsPostReview } from "./posts";
+import { Messages } from "./Messages";
 import { choices as serviceChoices } from "./handoff";
 import { Bots } from "./Bots";
 import { observe } from "./protection";
@@ -1000,6 +1002,14 @@ function App() {
                 </button>
               ))}
             </nav>
+            {tab !== "Messages" && needsPostReview(p) && (
+              <p className="warn">
+                A tracked post needs attention.{" "}
+                <button disabled={busy} onClick={() => go("Messages")}>
+                  Review channel messages
+                </button>
+              </p>
+            )}
             {tab === "Guided" && (
               <>
                 {p.setup && (
@@ -1291,37 +1301,27 @@ function App() {
               </section>
             )}
             {tab === "Messages" && (
-              <section>
-                <h2>Draft your channel messages</h2>
-                <p>
-                  Check the names before copying. Posting yourself lets you edit
-                  the message later.
-                </p>
-                {p.messages.map((m, i) => (
-                  <article key={i}>
-                    <label>
-                      {["Welcome", "Rules", "Verification", "Help"][i]}
-                      <textarea
-                        maxLength={2000}
-                        value={m}
-                        onChange={(e) =>
-                          edit((x) => (x.messages[i] = e.target.value))
-                        }
-                      />
-                    </label>
-                    <button
-                      onClick={() =>
-                        run(async () => {
-                          await api.call("copy", m);
-                          say("Copied.");
-                        })
-                      }
-                    >
-                      Copy message
-                    </button>
-                  </article>
-                ))}
-              </section>
+              <Messages
+                key={slot + String(connected)}
+                slot={slot}
+                p={p}
+                busy={busy}
+                edit={edit}
+                ready={
+                  execution &&
+                  connected &&
+                  !label &&
+                  !visitMode &&
+                  saved.startsWith("Saved") &&
+                  p.mode === "Review"
+                }
+                work={(fn) =>
+                  visitTask(async () => {
+                    await fn();
+                    say("");
+                  })
+                }
+              />
             )}
             {tab === "Migrate" && (
               <Migrate

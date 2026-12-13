@@ -364,3 +364,17 @@ dialog .row {
 .handoff strong {
   color: #ffcb8b;
 }
+.post-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.post-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #071124;
+  border-left: 3px solid var(--accent);
+  margin: 12px 0;
+  padding: 14px;
+}

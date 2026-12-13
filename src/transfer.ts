@@ -213,6 +213,7 @@ export function track(before: Project, after: Project) {
     "notes",
     "retention",
     "handoff",
+    "posts",
   ] as const) {
     if (changed(before[field], after[field])) events.push("Updated " + field);
   }

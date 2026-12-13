@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Write and update channel messages · Tech Daddy Digital</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <img src="tdd-head.png" width="42" alt="" /><strong
+        >Tech Daddy Digital</strong
+      ><a href="index.html">Practice guide</a>
+    </header>
+    <main>
+      <img src="secure-setup.svg" width="70" alt="" />
+      <h1>Write a welcome you can keep up to date</h1>
+      <p>
+        <b>Post it yourself if you can.</b> That way you can fix a typo right in
+        Discord. If the helper posts it, only that same bot can change the words
+        later. Try this in the sample project first.
+      </p>
+      <section>
+        <h2>1. Choose the room and fill in the names</h2>
+        <ol>
+          <li>
+            Open <strong>Messages</strong>. Pick Welcome, Rules, Verification or
+            Help. Choose the destination. Check the category too. Two rooms can
+            share a name.
+          </li>
+          <li>
+            Open <strong>Personalize names and verification</strong>. Pick the
+            rooms and role that actually exist. Name the verification service
+            you use. If you leave the name blank, check the choice from
+            <a href="bots.html">Bot guides</a>. A suggested service still needs
+            setup.
+          </li>
+          <li>
+            Type your own message. Put <b>{rules}</b> where the rules room goes
+            and <b>{service}</b> where the verification name goes. Use the
+            buttons to add names at the end. Read the final text and make sure a
+            new member can see every room you mention.
+          </li>
+        </ol>
+        <p>
+          In this example, changing the sign-up method later leaves the Friday
+          games night alone.
+        </p>
+        <img
+          src="images/messages.png"
+          width="800"
+          alt="Lantern Club example. The editor has names in braces. The final text reads Welcome to Lantern Club! Read #rules, then ask for staff approval. Our games night is Friday."
+        />
+      </section>
+      <section>
+        <h2>2. Choose who sends it</h2>
+        <h3>You send it · Recommended</h3>
+        <p>
+          Select <b>Copy message</b>, paste it into the right room and check for
+          private details, links and mentions before sending. The clipboard can
+          be visible to other apps. Choose <b>I posted this myself</b> after you
+          send it. This keeps the room and wording together in your encrypted
+          project.
+        </p>
+        <h3>The helper sends it · Practice server only</h3>
+        <ol>
+          <li>
+            Keep the latest project. Check Discord for a previous copy,
+            especially if you restored an older backup. The app never searches
+            chat history.
+          </li>
+          <li>
+            Start a <a href="migration.html">Migration visit</a> with your
+            dedicated bot. Administrator lets it see private rooms and change
+            the server. Complete the owner check and scan. Check Only and
+            offline reviews cannot publish.
+          </li>
+          <li>
+            Open Messages and choose <b>Check Discord and preview</b>. Check the
+            audience, room ID and every word. Bot posts are plain text in
+            regular text channels. No mass mentions are allowed.
+          </li>
+          <li>
+            Approve only that post. Compare the plan and request number with the
+            private message from your bot. If they match, react with ✅ within
+            three minutes and choose <b>Verify approval and publish</b>.
+            Otherwise discard the preview.
+          </li>
+          <li>
+            Wait for confirmation. End the visit, verify the helper is gone and
+            ask a regular member to check the wording and room access.
+          </li>
+        </ol>
+      </section>
+      <section>
+        <h2>3. Change the instructions later</h2>
+        <p>
+          Open your latest project and update the service, rules or linked
+          rooms. Look for <strong>Review changes</strong>. Check any names you
+          typed by hand. If the scan disagrees with the plan, resolve it in
+          Compare first.
+        </p>
+        <p>
+          <b>Your post</b> · Copy the revised text. In Discord open your
+          original message, choose More → Edit Message, paste and save. Mark the
+          edit in the app. Do not send a second copy.
+        </p>
+        <p>
+          <b>Bot post</b> · Reconnect the same helper. Compare the saved
+          wording, current Discord text and proposed revision. If someone
+          changed it, bring those changes into the editor before approving.
+          Check the original post ID. A matching message needs no rewrite. To
+          undo a wording change, load the previous wording and review it as a
+          new edit.
+        </p>
+        <h3>What if something went wrong?</h3>
+        <p>
+          Stop if the post is missing or the wrong bot is connected. If delivery
+          is uncertain, look in the room first. In Discord, turn on Developer
+          Mode under User Settings → Advanced. Use the message menu to copy its
+          ID if needed. Choose <b>Check delivery without sending</b>. If the app
+          cannot verify that exact post, keep the original project and
+          investigate manually. Retrying with a fresh project can create a
+          duplicate.
+        </p>
+        <p>
+          <a
+            href="https://docs.discord.com/developers/resources/message#edit-message"
+            >Discord’s message editing rules</a
+          >
+          · <a href="projects.html">Keep a safe backup</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

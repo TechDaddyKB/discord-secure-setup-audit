@@ -256,6 +256,16 @@ export class Projects {
         };
       }
       const session = this.active.session;
+      if (existsSync(path)) {
+        const stored = reopen(this.read(path), session);
+        if (
+          JSON.stringify(stored.posts?.receipts ?? []) !==
+          JSON.stringify(data.posts?.receipts ?? [])
+        )
+          throw Error(
+            "Delivery records changed. Reopen the project before editing.",
+          );
+      }
       atomic(path, encode(session, data));
       if (this.incoming?.id === id) {
         const store = this.records.open(id, session.key, data.base.id);

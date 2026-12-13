@@ -6,6 +6,12 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 10 channel messages
+
+- Personalize four drafts with linked rooms, roles and verification details. Preview and copy owner text. Flag affected posts when the project changes.
+- Check the exact original bot message on return. Compare current and proposed wording, require separate approval and verify each write. Suppress mentions and save encrypted recovery details before sending.
+- The practice test created one quiet post, removed the bot and updated the same post on a return visit. Owner and member views showed one revised post alongside the unchanged greeting.
+
 ## Phase 9 bot guides
 
 - Separate Discord bot user IDs from invitation application IDs. Update the Dyno steps from a practice installation and explain how to check other writable rooms.

@@ -33,8 +33,12 @@ async function fictional(app) {
               : [{ id: guild, name: "River Club" }],
         );
       if (path === "/applications/@me")
-        return Response.json({ id: "bot", owner: { id: "owner" } });
-      if (path === "/users/@me") return Response.json({ id: "bot", bot: true });
+        return Response.json({
+          id: "888888888888888888",
+          owner: { id: "owner" },
+        });
+      if (path === "/users/@me")
+        return Response.json({ id: "888888888888888888", bot: true });
       if (path === "/guilds/" + guild)
         return Response.json({
           id: guild,
@@ -55,7 +59,7 @@ async function fictional(app) {
               permissions: "8",
               position: f.top ? 3 : 1,
               managed: true,
-              tags: { bot_id: "bot" },
+              tags: { bot_id: "888888888888888888" },
             },
             {
               id: "staff",
@@ -73,7 +77,7 @@ async function fictional(app) {
             roles: ["666666666666666666"],
           },
         ]);
-      if (path.endsWith("/members/bot"))
+      if (path.endsWith("/members/888888888888888888"))
         return Response.json({ roles: ["helper"] });
       if (path === "/users/@me/channels") return Response.json({ id: "dm" });
       if (path === "/channels/dm/messages")
@@ -199,6 +203,33 @@ export async function migration(app, page, recover) {
         ]);
       if (path.endsWith("/channels") && init.method === "GET")
         return Response.json(rooms);
+      if (path.startsWith("/channels/" + rooms[2].id + "/messages")) {
+        const id = "777777777777777777";
+        const target = "/channels/" + rooms[2].id + "/messages";
+        if (init.method === "GET" && path === target + "/" + id)
+          return Response.json(f.post);
+        if (!(
+          (path === target && init.method === "POST" && !f.post) ||
+          (path === target + "/" + id && init.method === "PATCH" && f.post)
+        ))
+          throw Error("Unexpected message request");
+        const data = JSON.parse(init.body);
+        if (data.allowed_mentions?.parse?.length !== 0)
+          throw Error("Mentions enabled");
+        f.post = {
+          ...f.post,
+          ...data,
+          id,
+          type: 0,
+          channel_id: rooms[2].id,
+          author: { id: "888888888888888888", bot: true },
+          mentions: [],
+          mention_roles: [],
+          mention_everyone: false,
+        };
+        (f.sent ??= []).push(f.post.content);
+        return Response.json(f.post);
+      }
       if (init.method === "PATCH") {
         const c = rooms.find((r) => path === "/channels/" + r.id);
         if (!c || !init.headers["X-Audit-Log-Reason"])
@@ -238,6 +269,41 @@ export async function migration(app, page, recover) {
     await button("Open Emergency Kit").click();
     await page.getByText(/Games · changed or uncertain/).waitFor();
   } else {
+    await button("Messages").click();
+    await page
+      .getByLabel("Destination for Welcome")
+      .selectOption("333333333333333332");
+    await page.getByLabel("Welcome wording").fill("Friday tea. Ask {service}.");
+    await page.getByText("Personalize names and verification").click();
+    const service = page.getByLabel(/verification name/);
+    for (const name of ["staff", "a moderator"]) {
+      await service.fill(name);
+      await page.getByText(/Saved locally/).waitFor();
+      if (name !== "staff")
+        await page.getByText(/Review changes. The wording/).waitFor();
+      await button("Check Discord and preview").click();
+      await page.getByLabel(/I checked the destination/).check();
+      await button("Approve this post").click();
+      await button("Verify approval and publish").click();
+      await page.getByText(/Verified in Discord. Only this post/).waitFor();
+      await page.getByText(/Saved locally/).waitFor();
+    }
+    assert.deepEqual(await app.evaluate(() => globalThis.fake.sent), [
+      "Friday tea. Ask staff.",
+      "Friday tea. Ask a moderator.",
+    ]);
+    await button("Help").click();
+    await page
+      .getByLabel("Destination for Help")
+      .selectOption("333333333333333332");
+    await button("Copy message").click();
+    await page.getByText(/Copied. Check the room/).waitFor();
+    await button("I posted this myself").click();
+    await page.getByText(/I edited my original post/).waitFor();
+    assert.equal(await button("Check Discord and preview").count(), 0);
+    console.log(
+      "Packaged publishing, approved service revision and owner-only copy passed.",
+    );
     await button("Visual editor").click();
     await page
       .locator("article")
