@@ -6,6 +6,12 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 11 internal testing
+
+- Preserve the original migration steps as the temporary visit consumes approvals. Added checks for both authorization paths and a 10,000-member permission comparison.
+- Distinguish project and audit navigation for screen readers. Exercise keyboard focus and automated accessibility checks in packaged tests.
+- Check whether a ticket bot can see its private destination and flag possible misplaced tickets. Check Carl-bot reaction permissions. Updated guide evidence for badge removal, ticket placement, verification setup and invitations.
+
 ## Phase 11 entry review
 
 - Added provider selection by job, risk and cost checks, setup steps and fallback instructions across 15 candidates. Research never counts as a verified installation. Only the Dyno greeting has an observed ordinary-member result.

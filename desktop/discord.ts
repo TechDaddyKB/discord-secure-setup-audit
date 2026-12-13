@@ -297,9 +297,11 @@ export class Visit {
       (execute && !this.execution)
     )
       throw Error("This visit cannot approve changes.");
+    // Consume a private queue while retaining the runner's step identities.
+    const scope = execute && { ...execute, steps: execute.steps.slice() };
     await this.check();
     if (!sensitive) {
-      this.authorized = execute;
+      this.authorized = scope;
       return { approved: true };
     }
     const digest = createHash("sha256")
@@ -330,7 +332,7 @@ export class Visit {
       };
     }
     await this.confirm(digest);
-    this.authorized = execute;
+    this.authorized = scope;
     return { approved: true };
   }
   async scan(

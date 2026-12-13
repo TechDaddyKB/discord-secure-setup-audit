@@ -568,7 +568,7 @@ export function Security(props: Props) {
         Security library v{lib.version} · Planning only. Nothing here edits
         Discord.
       </p>
-      <nav>
+      <nav aria-label="Security audit tools">
         {[
           "Role purposes",
           "Who has access",

@@ -458,6 +458,11 @@ test("Only an owner-confirmed execution segment can consume a write once", async
     );
     await assert.rejects(v.executeStep(op, "different", []));
     await v.executeStep(op, "run", []);
+    assert.deepEqual(
+      scope.steps,
+      [op],
+      "consuming approval must preserve the original plan",
+    );
     await assert.rejects(v.executeStep(op, "run", []));
   }
   assert.equal(writes, 1);
@@ -502,6 +507,11 @@ test("A verified repair sends only the selected role overwrite and accepts Disco
   state.reacted = String(state.messages.length);
   assert.ok((await v.authorize("approve", "digest", true, scope)).approved);
   await v.executeStep(op, "run", []);
+  assert.deepEqual(
+    scope.steps,
+    [op],
+    "consuming approval must preserve the original plan",
+  );
   await assert.rejects(v.executeStep(op, "run", []));
   assert.deepEqual(writes, [
     [

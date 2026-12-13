@@ -1,3 +1,4 @@
+import { auditScreen } from "./accessibility.mjs";
 import assert from "node:assert/strict";
 // This runs in a disposable packaged app profile. No Discord credentials,
 // requests, real server data, timing shortcuts or production test hooks.
@@ -268,6 +269,7 @@ export async function migration(app, page, recover) {
     await page.getByLabel("Kit passphrase").fill("fictional kit passphrase");
     await button("Open Emergency Kit").click();
     await page.getByText(/Games · changed or uncertain/).waitFor();
+    await auditScreen(page, "Emergency recovery");
   } else {
     await button("Messages").click();
     await page
@@ -471,6 +473,7 @@ export async function protections(app, page) {
   await page
     .getByText(/over 9 unique mentions.*over 5 unique mentions/)
     .waitFor();
+  await auditScreen(page, "Security preview");
   assert.equal(
     await page.getByLabel(/I separately approve automatic/).count(),
     0,
