@@ -58,14 +58,21 @@ try {
   const intro = page
     .locator(".tree article")
     .filter({ hasText: "#introductions" });
-  if (process.platform === "linux") {
-    await intro
-      .locator("strong")
-      .evaluate((el) => el.scrollIntoView({ block: "center" }));
-    await intro
-      .locator("strong")
-      .dragTo(page.getByRole("button", { name: /^Staff · / }));
-  } else await intro.getByRole("combobox").selectOption({ label: "Staff" });
+  // The tree scrolls independently. Exercise the actual HTML drag handlers
+  // without relying on the virtual display showing both endpoints at once.
+  const staff = page.getByRole("button", { name: /^Staff · / });
+  const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
+  await intro.dispatchEvent("dragstart", { dataTransfer });
+  await staff.dispatchEvent("dragover", { dataTransfer });
+  await staff.dispatchEvent("drop", { dataTransfer });
+  await intro.dispatchEvent("dragend", { dataTransfer });
+  await dataTransfer.dispose();
+  assert.match(
+    await page.locator("dialog").innerText(),
+    /#introductions → Staff/,
+  );
+  await button("Cancel").click();
+  await intro.getByRole("combobox").selectOption({ label: "Staff" });
   assert.match(
     await page.locator("dialog").innerText(),
     /Proposed changes\s+introductions/,
