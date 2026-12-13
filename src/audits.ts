@@ -218,8 +218,22 @@ export function operations(p: Project, lib: Library, live?: Server) {
       }
       if (relevant.has(r.id)) {
         if (roleChanges.has(r.id)) row.dependencies.push("role:" + r.id);
-        if (BigInt(r.permissions) & ~known)
-          row.blocked.push("Unknown permission for " + r.name);
+        const unfamiliar = BigInt(r.permissions) & ~known;
+        if (unfamiliar) {
+          // Match the migration preflight only for an unchanged legacy
+          // everyone role. No role edit or room overwrite gets this exception.
+          if (
+            r.id === s.id &&
+            unfamiliar === bit(47) &&
+            base.roles.find((x) => x.id === s.id)?.permissions ===
+              r.permissions &&
+            !roleDrift(r.id)
+          )
+            row.review.push(
+              "Unrecognized bit 47 on @everyone stays unchanged. Check access as a regular member after the move.",
+            );
+          else row.blocked.push("Unknown permission for " + r.name);
+        }
         if (roleDrift(r.id))
           row.blocked.push("Server edit · relevant role changed");
       }

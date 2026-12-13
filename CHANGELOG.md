@@ -6,6 +6,12 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 11.1 controlled migration
+
+- Preserve an unchanged legacy everyone flag during room planning with a review warning. Continue blocking unknown permission edits.
+- Show the actual destination during undo. Allow a verified return to a private text room when the completed move introduced new staff readers and the original access is provable. Keep separate owner approval.
+- Exercise the pilot and 40-room batches, rate limits, role order drift, lost grant responses, encrypted reopen, fallback choices and selective undo.
+
 ## Phase 11 internal testing
 
 - Preserve the original migration steps as the temporary visit consumes approvals. Added checks for both authorization paths and a 10,000-member permission comparison.

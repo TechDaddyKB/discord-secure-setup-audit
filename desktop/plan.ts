@@ -821,7 +821,28 @@ export function compile(p: Project, live: Server, o: Options, lib: Library) {
   }
   return run;
 }
-export function validate(run: Run, live: Server) {
+export function validate(run: Run, live: Server, source?: Run) {
+  // A room move may have introduced staff readers. Only the authenticated
+  // original run can prove that a reversal removes exactly that new access.
+  const baseline =
+    run.action === "Undo" &&
+    source?.action === "Migration" &&
+    source.id === run.source &&
+    source.state === "Complete" &&
+    source.expected === signature(live) &&
+    source.initial ===
+      signature({ ...source.original, members: live.members }) &&
+    source.steps.every(
+      (op) =>
+        op.rooms && !op.exceptionRole && !op.member && !op.roles && !op.fix,
+    ) &&
+    run.steps.every(
+      (op) =>
+        op.phase === "Undo" && op.rooms?.length === 1 && op.rooms[0].type === 0,
+    )
+      ? source.original
+      : undefined;
+  const restored = new Set<string>();
   const s = structuredClone(live),
     final = structuredClone(live);
   for (const op of run.steps) simulate(final, op);
@@ -926,12 +947,44 @@ export function validate(run: Run, live: Server) {
         if (
           protectedMember(live, actor, run.protected) &&
           was & ~now & (view | history | send | privileged | mask(20, 21, 38))
-        )
-          throw Error(
-            "Preserve staff and integration access in " + c.name + " first.",
-          );
+        ) {
+          const old = baseline && room(baseline, c.id);
+          const parent = old && baseline && follows(baseline, old);
+          if (
+            !old ||
+            !parent ||
+            parent.policy !== "ordinary" ||
+            old.policy !== "ordinary" ||
+            !equalRoom(old, c) ||
+            !equalRoom(parent, follows(live, c)) ||
+            rules(old) !== rules(parent) ||
+            live.threads?.some((t) => t.parent === c.id) ||
+            live.defaults.includes(c.id) ||
+            live.native?.answerRooms?.includes(c.id) ||
+            live.native?.raidAlerts === c.id ||
+            live.native?.rules?.some((r) =>
+              r.actions.some(
+                (a) => a.type === 2 && a.metadata.channel_id === c.id,
+              ),
+            ) ||
+            now & view ||
+            !(was & view)
+          )
+            throw Error(
+              "Preserve staff and integration access in " + c.name + " first.",
+            );
+          restored.add(c.name);
+        }
       }
     }
+  }
+  for (const name of restored) {
+    run.risks = true;
+    run.warnings.push(
+      "Restore private access in #" +
+        name +
+        ". Staff or bots that gained access during this migration will lose it again. Check their work before approving.",
+    );
   }
   for (const c of live.rooms) {
     const t = room(final, c.id)!;

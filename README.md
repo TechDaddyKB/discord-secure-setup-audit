@@ -4,6 +4,14 @@ A Tech Daddy Digital desktop app for people who want to know who can see each ro
 
 **Coming Soon · Internal development build.** There is no signed release. Start with fictional data. **Migration visits can change a real server.** Use a disposable practice server only. Message publishing requires a saved owner project, a migration visit and separate approval for each post. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. A designated practice server has exercised a deep scan, private test-room creation, an owner-approved custom mention rule update, verified rule restoration and bot departure through the main-process services. The packaged walkthrough uses fictional responses. Broader live testing remains open.
 
+## Controlled migration and recovery
+
+See the [migration walkthrough](docs/migration.html). In a disposable server, write down who should see, post and read history before opening the plan. Move one harmless synced room first. Check its sibling and a private room by direct link as an ordinary member. Reopen the journal, compare the remaining changes and approve the next segment separately. For a history test, use only fictional markers. Compare the empty-room alternative with an explicitly approved history change, then restore selected moves and verify both accounts again.
+
+The room planner flags an unchanged @everyone bit 47 for review while preserving its exact value. Discord’s [published permission table](https://docs.discord.com/developers/topics/permissions) omits that bit. Unknown role edits and room overwrites remain blocked. When a move temporarily added staff readers, undo can close the original text room only with matching server state, membership and synced category evidence. A new dependency or drift requires fresh review.
+
+Run the full suite for the 40-room interrupted migration, encrypted restart, membership and recovery cases. The resident-service test models a separate provider updating roles. It cannot certify a real provider.
+
 ## Internal acceptance
 
 The packaged suite walks all nine sample views with the keyboard, checks visible focus and selected states, and runs axe on those views, Projects, the security preview and emergency recovery. Review every “Manual checks” line, especially contrast. Automated checks cannot confirm that the instructions make sense or that a screen reader announces the right change. Use only a fictional profile for accessibility logs. The permission suite compares detailed and batch calculations for 10,000 fictional members in one room. It does not measure a full server migration.

@@ -176,6 +176,21 @@ try {
     .filter({ hasText: "#old-reports" })
     .getByRole("combobox")
     .selectOption({ label: "Community" });
+  const keep = page.getByRole("button", { name: "Keep proposed change" });
+  assert.ok(await keep.isDisabled());
+  await page
+    .getByRole("button", { name: "Create an empty room instead" })
+    .waitFor();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Cancel" })
+    .click();
+  await page
+    .locator("article")
+    .filter({ hasText: "#old-reports" })
+    .getByRole("combobox")
+    .selectOption({ label: "Community" });
+  assert.ok(await keep.isDisabled());
   await page.getByLabel(/I understand who could read/).check();
   await page.getByRole("button", { name: "Keep proposed change" }).click();
 
@@ -339,6 +354,38 @@ try {
     await page.getByText(/Saved locally/).waitFor();
     await button("Skip for now").click();
     await keyboardWalk(page);
+    await button("Membership").click();
+    const existing = page.getByRole("combobox", {
+      name: "Existing members",
+      exact: true,
+    });
+    const helpChoice = page.getByRole("combobox", {
+      name: "If verification fails",
+      exact: true,
+    });
+    assert.equal(await existing.inputValue(), "Phase in · return visit");
+    assert.equal(await helpChoice.inputValue(), "Manual staff approval");
+    for (const choice of [
+      "Verify everyone",
+      "Keep current access",
+      "Verify selected groups",
+      "Phase in · resident bot",
+      "Phase in · return visit",
+    ]) {
+      await existing.selectOption(choice);
+      assert.equal(await existing.inputValue(), choice);
+    }
+    for (const choice of [
+      "Ticket service",
+      "External contact",
+      "Wait for recovery",
+      "Manual staff approval",
+    ]) {
+      await helpChoice.selectOption(choice);
+      assert.equal(await helpChoice.inputValue(), choice);
+    }
+    await page.getByText(/A date alone does nothing/).waitFor();
+    await page.getByText(/Saved locally/).waitFor();
     await button("Bot guides").click();
     await page.getByText(/Budget, websites and access/).click();
     await page.getByLabel("Allow an external verification website").check();

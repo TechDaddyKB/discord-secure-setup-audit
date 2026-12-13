@@ -1,4 +1,5 @@
 import test from "node:test";
+import { resolve } from "../src/permissions";
 import { repair } from "../desktop/exception";
 import assert from "node:assert/strict";
 import { choices, rows } from "../src/handoff";
@@ -483,6 +484,15 @@ test("One managed ticket repair preserves participants and can be reversed after
   const expected = structuredClone(before);
   changeRule(room(expected, snow(13))!, member, view, "Deny");
   assert.deepEqual(s, expected);
+  const ticket = room(s, snow(13))!;
+  for (const m of s.members!.filter(
+    (m) => m.ref === "regular" || m.ref === "other",
+  )) {
+    assert.equal(
+      resolve(s, ticket, m.roles, m).value & (view | history | send),
+      m.ref === "regular" ? view | history | send : 0n,
+    );
+  }
   commitResult(p, run);
   assert.equal(rules(room(p.draft, snow(13))!), rules(room(s, snow(13))!));
   const changed = structuredClone(s);
@@ -526,4 +536,252 @@ test("One-room repairs refuse ordinary categories, staff, onboarding, drift and 
         );
     assert.throws(() => repair(p, s, o, lib), variant);
   }
+});
+
+test("Phase 11.1 · reopen a 40-room move after a pilot, rate limit and hierarchy drift", async (t) => {
+  const { p, s } = fixture();
+  const untouched = structuredClone(room(s, snow(13)));
+  for (let i = 0; i < 40; i++) {
+    const c = { ...room(s, snow(10))!, id: snow(200 + i), name: "games-" + i };
+    for (const server of [s, p.base, p.draft])
+      server.rooms.push(structuredClone(c));
+    sync(p.draft, room(p.draft, c.id)!, room(p.draft, snow(1))!);
+  }
+  const dir = mkdtempSync(join(tmpdir(), "pilot-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const key = randomBytes(32),
+    slot = randomUUID();
+  const journal = new Journal(dir, slot, key, writeFileSync);
+  const run = compile(p, s, opts(p), lib);
+  journal.backup(run, s);
+  journal.save(run);
+  const { port, count } = transport(s);
+  const check = (n: number) => {
+    assert.equal(s.rooms.filter((c) => c.parent_id === snow(1)).length, n + 1);
+    assert.equal(new Set(s.rooms.map((c) => c.id)).size, s.rooms.length);
+    assert.deepEqual(room(s, snow(13)), untouched);
+    for (const c of s.rooms.filter((c) => c.name.startsWith("games-"))) {
+      assert.equal(rules(c), rules(follows(s, c)!));
+      assert.equal(
+        access(s, c, []) & (view | history | send),
+        view | history | send,
+      );
+    }
+  };
+  await execute(run, port, journal, lib);
+  assert.match(run.state, /Pilot verified/);
+  check(1);
+  const normal = port.write;
+  let rejected = 0;
+  port.write = async (op) => {
+    if (count() === 6) {
+      rejected++;
+      throw Error("Discord returned 429. Wait before trying again.");
+    }
+    return normal(op);
+  };
+  await execute(run, port, journal, lib);
+  assert.equal(rejected, 1);
+  assert.match(run.events.join(" "), /No write was retried/);
+  check(6);
+  const reopened = new Journal(dir, slot, key, writeFileSync).load(run.id);
+  role(s, member)!.position = 3;
+  assert.equal(status(reopened, s), false);
+  assert.equal(count(), 6);
+  role(s, member)!.position = 1;
+  assert.equal(status(reopened, s), true);
+  port.write = normal;
+  await execute(reopened, port, journal, lib);
+  assert.equal(reopened.state, "Complete");
+  assert.equal(count(), 40);
+  assert.equal(signature(s), signature(p.draft));
+  assert.deepEqual(
+    reopened.events
+      .filter((x) => x.startsWith("Batch verified"))
+      .map((x) => Number(x.split(" ").at(-1))),
+    [1, 6, 11, 16, 21, 26, 31, 36, 40],
+  );
+  check(40);
+});
+
+test("Phase 11.1 · lost grant response and phased return preserve verified and exempt people", async () => {
+  const { s, p } = fixture();
+  const verified = snow(50);
+  for (const server of [s, p.base, p.draft]) {
+    server.roles.push({
+      ...role(server, member)!,
+      id: verified,
+      name: "Verified",
+      position: 3,
+    });
+    server.members!.push(
+      { ref: "trusted", roles: [member, verified], bot: false },
+      { ref: "pending", roles: [], bot: false, pending: true },
+      { ref: "timeout", roles: [], bot: false, timedOut: true },
+      { ref: "bot", roles: [], bot: true },
+    );
+  }
+  p.migration = "Phase in · return visit";
+  const o = options.parse({
+    members: member,
+    deadline: "2099-01-01",
+    trusted: [verified],
+  });
+  const run = compile(p, s, o, lib);
+  const lost = transport(s, 1, true);
+  await execute(run, lost.port, memory, lib);
+  assert.equal(run.steps[0].status, "Unverified");
+  assert.equal(status(run, s), true);
+  await execute(run, lost.port, memory, lib);
+  assert.equal(lost.count(), 1);
+  assert.equal(run.state, "Complete");
+  assert.deepEqual(
+    s.members!.filter((x) => x.roles.includes(member)).map((x) => x.ref),
+    ["regular", "new", "trusted"],
+  );
+  const before = signature(s);
+  const finish = compile(p, s, { ...o, finish: true }, lib);
+  assert.equal(signature(s), before);
+  await execute(finish, transport(s).port, memory, lib);
+  assert.equal(finish.state, "Complete");
+  assert.deepEqual(
+    s.members!.filter((x) => x.roles.includes(member)).map((x) => x.ref),
+    ["trusted"],
+  );
+});
+
+test("Phase 11.1 · pin the opaque everyone flag during scoped moves and reject other unfamiliar grants", () => {
+  for (const [id, flag] of [
+    [guild, 47],
+    [guild, 60],
+    [member, 47],
+  ] as const) {
+    const { p, s } = fixture();
+    for (const server of [s, p.base, p.draft]) {
+      const r = role(server, id)!;
+      r.permissions = String(BigInt(r.permissions) | (1n << BigInt(flag)));
+    }
+    move(p);
+    if (id !== guild || flag !== 47) {
+      assert.throws(() => compile(p, s, opts(p), lib));
+      continue;
+    }
+    const run = compile(p, s, opts(p), lib);
+    assert.match(run.warnings.join(" "), /47/);
+    assert.deepEqual(run.target.roles, s.roles);
+    assert.ok(run.steps.every((op) => !op.roles));
+    const changed = structuredClone(s);
+    role(changed, guild)!.permissions = String(view | send | history);
+    assert.equal(status(run, changed), false);
+    role(p.draft, guild)!.permissions = String(view | send | history);
+    assert.throws(() => compile(p, s, opts(p), lib));
+  }
+});
+
+test("Phase 11.1 · undo closes newly exposed history only with an exact verified baseline", async () => {
+  const { p, s } = fixture();
+  for (const server of [p.base, p.draft, s]) {
+    for (const i of [3, 13])
+      changeRule(room(server, snow(i))!, staff, view, "Inherit");
+  }
+  const before = structuredClone(s);
+  move(p, 3, 2);
+  move(p, 0, 1);
+  const run = compile(p, s, opts(p), lib);
+  const tx = transport(s);
+  await execute(run, tx.port, memory, lib);
+  await execute(run, tx.port, memory, lib);
+  assert.equal(run.state, "Complete");
+  assert.ok(access(s, room(s, snow(13))!, [staff]) & view);
+  const selected = run.steps
+    .filter((op) => op.rooms![0].id === snow(13))
+    .map((op) => op.id);
+  assert.equal(selected.length, 1);
+  for (const drift of [
+    "new staff",
+    "extra thread",
+    "new baseline",
+    "paused",
+    "other edit",
+  ]) {
+    const changed = structuredClone(s),
+      old = structuredClone(run);
+    if (drift === "new staff")
+      changed.members!.push({ ref: "added", bot: false, roles: [staff] });
+    if (drift === "extra thread")
+      changed.threads!.push({
+        name: "active",
+        parent: snow(13),
+        private: true,
+        locked: false,
+      });
+    if (drift === "new baseline") old.initial = "unverified";
+    if (drift === "paused") old.state = "Paused";
+    if (drift === "other edit") room(changed, snow(12))!.name = "edited";
+    assert.throws(() => reverse(old, changed, selected, lib), /Preserve staff/);
+  }
+  const undo = reverse(run, s, selected, lib);
+  assert.equal(undo.risks, true);
+  assert.match(undo.warnings.join(" "), /Restore private access/);
+  assert.deepEqual(review(undo).lines.slice(0, 1), [
+    "Restore #room3 → Private",
+  ]);
+  await execute(undo, tx.port, memory, lib);
+  assert.equal(undo.state, "Complete");
+  assert.deepEqual(room(s, snow(13)), room(before, snow(13)));
+  assert.equal(room(s, snow(10))!.parent_id, snow(1));
+  assert.equal(access(s, room(s, snow(13))!, [staff]), 0n);
+});
+
+test("Phase 11.1 · a resident service handles the deadline separately and a fresh scan respects its grants", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2030, 0, 1) });
+  const { p, s } = fixture();
+  const verified = snow(44);
+  for (const server of [p.base, p.draft, s]) {
+    server.roles.push({
+      ...role(server, member)!,
+      id: verified,
+      name: "Passed",
+      position: 3,
+    });
+    server.members!.push({ ref: "service", bot: true, roles: [] });
+    for (const i of [2, 12]) {
+      const c = room(server, snow(i))!;
+      changeRule(c, guild, view, "Deny");
+      changeRule(c, member, view, "Allow");
+      changeRule(c, verified, view, "Deny");
+    }
+  }
+  p.migration = "Phase in · resident bot";
+  const o = options.parse({
+    members: member,
+    deadline: "2030-01-02",
+    trusted: [verified],
+  });
+  const staged = compile(p, s, o, lib);
+  assert.match(staged.warnings.join(" "), /never schedules/);
+  const tx = transport(s);
+  await execute(staged, tx.port, memory, lib);
+  assert.equal(staged.state, "Complete");
+  const before = signature(s);
+  t.mock.timers.tick(3 * 86400000);
+  assert.equal(signature(s), before);
+  assert.equal(tx.count(), 1);
+  // A compatible external service supplies the new membership snapshot.
+  // One person passed. One did not. The app never schedules either write.
+  const passed = s.members!.find((m) => m.ref === "regular")!;
+  passed.roles.push(verified);
+  const failed = s.members!.find((m) => m.ref === "new")!;
+  failed.roles = [];
+  const c = room(s, snow(12))!;
+  assert.equal(
+    resolve(s, c, passed.roles, passed).value & (view | send | history),
+    view | send | history,
+  );
+  assert.equal(resolve(s, c, failed.roles, failed).value, 0n);
+  assert.throws(
+    () => compile(p, s, { ...o, finish: true }, lib),
+    /No outstanding changes/,
+  );
+  assert.equal(tx.count(), 1);
 });

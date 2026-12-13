@@ -34,6 +34,7 @@ import {
   reconcile,
 } from "../src/changes";
 import { operations } from "../src/audits";
+import { createSession, encode, reopen } from "../desktop/vault";
 import { verified } from "../desktop/library";
 import bundle from "../docs/security-library.json";
 const lib = verified(bundle).payload;
@@ -152,16 +153,20 @@ test("Roles require wider review and the queue blocks after scope narrows", () =
     ),
   );
 });
-test("Resolve one server edit while leaving another and its dependencies on hold", () => {
-  const p = scoped(),
-    live = structuredClone(p.base);
-  const plan = tasks(p)[0].plan!;
-  place(p, plan);
-  configure(p, { strategy: strategies[0] });
+test("Resolve one server edit while leaving another and its dependencies on hold", async () => {
+  const draft = scoped(),
+    live = structuredClone(draft.base);
+  const plan = tasks(draft)[0].plan!;
+  place(draft, plan);
+  configure(draft, { strategy: strategies[0] });
+  const session = await createSession("fictional drift test", true);
+  const saved = encode(session, draft);
+  get(live, find(draft, "Community").id)!.name = "Edited";
+  get(live, find(draft, "announcements").id)!.name = "bulletin";
+  const p = reopen(saved, session);
   const parent = find(p, "Community"),
     child = find(p, "announcements");
-  get(live, parent.id)!.name = "Edited";
-  get(live, child.id)!.name = "bulletin";
+
   assert.equal(driftRows(p, live).length, 2);
   reconcile(p, live, "room:" + child.id, false);
   assert.equal(get(p.base, child.id)!.name, "bulletin");
