@@ -174,7 +174,13 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
   );
   const selected = installed.find((r) => r.id === t.bot);
   const old = stale(now);
-  const candidate = catalog.find((c) => c.job === j && c.steps);
+  const candidate = catalog.find(
+    (c) =>
+      c.job === j &&
+      (t.method === "Research" && t.research
+        ? c.name === t.research
+        : c.name === "Dyno" || c.name === "Captcha.bot"),
+  );
   const needsSite = j === "gate";
   const research = candidate && !old && (!needsSite || h.web);
   const conflicts = matches.some(
@@ -311,8 +317,15 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
         blockers.push(
           "Newcomers need confirmed View Channel and Read Message History.",
         );
-      if (j === "tickets" && cat?.policy !== "bot")
-        blockers.push("Designate a bot-managed ticket category first.");
+      if (
+        j === "tickets" &&
+        (cat?.policy === "bot" ||
+          !available(s, room, [], read) ||
+          available(s, room, [], mask(10, 11)))
+      )
+        blockers.push(
+          "Choose a public read-only help panel outside the private ticket category.",
+        );
       if (
         j === "trap" &&
         (room.incomplete ||
@@ -324,6 +337,66 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
         blockers.push(
           "Keep the warning room outside public posting and onboarding.",
         );
+    }
+  }
+  let canRecordTicket = false;
+  if (j === "tickets") {
+    const cat = s.rooms.find(
+      (c) => c.id === t.category && c.type === 4 && c.policy === "bot",
+    );
+    if (!cat)
+      blockers.push(
+        "Choose a separate bot-managed category for new private tickets.",
+      );
+    else {
+      canRecordTicket = real && !!room && !!bot && room.parent_id !== cat.id;
+      notes.push(
+        "New ticket test · owner report · " +
+          (canRecordTicket
+            ? (t.ticketResult ?? "Not checked")
+            : "Not checked") +
+          ". This does not verify existing tickets.",
+      );
+      if (canRecordTicket && t.ticketResult === "Failed")
+        blockers.push(
+          "Close intake and review the provider panel before another test.",
+        );
+      notes.push("Private destination · " + cat.name + " · " + cat.id);
+      const base = resolve(s, cat, []);
+      if (
+        base.unknown.length ||
+        base.value & mask(10) ||
+        cat.permission_overwrites.some((x) => x.type)
+      )
+        blockers.push(
+          "Hide the private category from everyone and check its helpers.",
+        );
+      const tickets = s.rooms.filter((c) => c.parent_id === cat.id);
+      for (const c of tickets) {
+        const grants = c.permission_overwrites
+          .filter((x) => !x.type && BigInt(x.allow) & mask(10))
+          .map((x) => s.roles.find((r) => r.id === x.id))
+          .map((r) => (r ? roleLabel(r) : "unknown role"));
+        const personal = c.permission_overwrites.filter((x) => x.type).length;
+        notes.push(
+          path(s, c) +
+            " · explicit role grants: " +
+            (grants.join(", ") || "none") +
+            " · personal rules: " +
+            personal +
+            ". Check combinations and administrators separately.",
+        );
+        const access = resolve(s, c, []);
+        if (access.unknown.length || access.value & mask(10))
+          blockers.push(
+            "Check existing readers in " +
+              path(s, c) +
+              " before reopening intake.",
+          );
+      }
+      notes.push(
+        "Current rooms only. In Migrate, preview one mistaken role grant at a time. For future rooms check the provider panel, then open a fresh ticket and verify it separately with a second member.",
+      );
     }
   }
   if (needRole) {
@@ -469,9 +542,12 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     blockers.push(
       "Private alert delivery and non-punitive behavior require an independent practice test. Keep this feature off.",
     );
-  if (method === "Installed" && provider && provider.job !== j)
-    notes.push(
-      "This job is outside the reviewed feature. Verify it independently.",
+  if (
+    method === "Installed" &&
+    (old || provider?.job !== j || provider.name !== "Dyno")
+  )
+    blockers.push(
+      "No current practice result for this service and job. Review it independently before relying on it.",
     );
   if (!manual && method !== "Discord") {
     if (!h.web && provider?.name === "Captcha.bot")
@@ -487,7 +563,7 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     !matches.some((r) => BigInt(r.permissions) & 8n) &&
     provider?.job === j &&
     (!needsSite || h.web)
-      ? provider.steps
+      ? provider.evidence + " " + provider.steps
       : undefined;
   if (!old && method === "Research" && candidate?.name === "Dyno")
     notes.push(
@@ -510,6 +586,7 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     bot?.id,
     room?.id,
     role?.id,
+    ...(t.category ? [t.category] : []),
     t.responsible,
   ]);
   const configured = prepared && stamp === t.configured;
@@ -533,6 +610,7 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     provider,
     steps,
     prepared,
+    canRecordTicket,
     stamp,
     configured,
     tested: configured && stamp === t.tested,

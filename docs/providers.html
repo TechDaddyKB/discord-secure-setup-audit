@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Provider walkthroughs · Tech Daddy Digital</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <img src="tdd-head.png" width="42" alt="" /><strong
+        >Tech Daddy Digital</strong
+      ><a href="index.html">Practice guide</a>
+    </header>
+    <main>
+      <img src="secure-setup.svg" width="70" alt="" />
+
+      <h1>Which helper fits your server?</h1>
+      <p>
+        <a href="bots.html"
+          >Start with rooms, roles and Discord’s built-in tools</a
+        >. If something is still missing, check the bots you have before adding
+        another.
+      </p>
+      <nav>
+        <a href="#welcome">Send a custom greeting</a>
+        <a href="#gate">Check newcomers</a> <a href="#menu">Choose interests</a>
+        <a href="#tickets">Private support</a>
+        <a href="#trap">Warning room alerts</a>
+        <a href="#stats">Activity reports</a>
+        <a href="#listing">Public discovery</a>
+      </nav>
+      <section>
+        <h2>How to read these checks</h2>
+        <p>
+          <b>Research only.</b> We saw one Dyno greeting in practice. The other
+          fourteen paths have no live result here. No provider is certified. An
+          invitation shows what a service asks for. Some jobs need much less. If
+          you cannot limit access, cancel and use staff help.
+        </p>
+        <ol>
+          <li>
+            Open <b>Bot guides</b> and pick a job. Choose <b>Research</b>, then
+            a provider. For web checks, first decide whether members should have
+            to leave Discord. Keep a way to get help without a website, pictures
+            or private messages.
+          </li>
+          <li>
+            Match the room and role by their numbers. Two rooms can share a
+            name. Expand <b>Setup, member test and removal</b>. Save your
+            private book for your exact choices. Share only the newcomer
+            checklist.
+          </li>
+          <li>
+            Before you agree, check the official site, server, application
+            number, permissions, price and data deletion rules. Stop at a
+            mismatch, missing terms or unexpected payment. The bot user number
+            can be different. Never give a provider your setup bot token.
+          </li>
+          <li>
+            Test only in a practice server, after the setup bot leaves. Scan
+            again after changes. A scan cannot see a private dashboard. Never
+            check a box just because a bot joined.
+          </li>
+        </ol>
+        <details>
+          <summary>See an example with ProBot</summary>
+          <img
+            src="images/provider-review.png"
+            alt="Fictional welcome room mapped to ProBot in Research. Expand the instructions and leave both completion boxes unchecked."
+          />
+        </details>
+      </section>
+      <section id="welcome">
+        <h2>Send a custom greeting</h2>
+        <p>
+          Use one public text greeting with a pointer to rules and help. Leave a
+          permanent welcome even when the service is offline.
+        </p>
+
+        <details>
+          <summary>Dyno · one practice greeting</summary>
+          <p>
+            <b
+              >One greeting reached a practice member with DMs off. Only this
+              path was observed.</b
+            >
+          </p>
+          <p>
+            Start with text. Custom images require Premium. Join events and
+            names. View Channel, Send Messages and Embed Links in the welcome
+            area. No role grants.
+          </p>
+          <p>
+            At dyno.gg choose the server → Modules → Welcome. Select Message and
+            turn off DM delivery. Set Welcome Channel to the mapped room, enter
+            your text and choose Update. Enable the module, then reload to
+            check. Turn off competing welcomes. Test with a regular account
+            because Dyno ignores bot joins.
+          </p>
+          <p>
+            Bot user ID 155149108183695360 · Invitation application ID
+            161660517914509312
+          </p>
+          <p>
+            <a href="https://docs.dyno.gg/modules/welcome">Dyno reference</a> ·
+            <a href="https://dyno.gg/privacy">Data or service terms</a>
+          </p>
+        </details>
+        <details>
+          <summary>MEE6 · research only</summary>
+          <p>
+            <b
+              >Confirm the actual bot invitation. Signing into the dashboard
+              alone does not identify it.</b
+            >
+          </p>
+          <p>
+            Premium options. Check greeting limits. Welcome can request mass
+            mentions and file uploads. Decline extra powers. Review stored join
+            data.
+          </p>
+          <p>
+            In Welcome &amp; Goodbye look for the public join message. Use the
+            mapped room and one line of plain text. Leave private greetings,
+            automatic roles, files and mass mentions off. If the switches are
+            bundled or paid, keep a pinned welcome instead.
+          </p>
+          <p>Bot identity unconfirmed · Verify the invitation separately</p>
+          <p>
+            <a
+              href="https://mee6bot.freshdesk.com/support/solutions/articles/101000484903-what-permissions-does-mee6-need-"
+              >MEE6 reference</a
+            >
+            · <a href="https://mee6.xyz/privacy.html">Data or service terms</a>
+          </p>
+        </details>
+        <details>
+          <summary>ProBot · research only</summary>
+          <p>
+            <b
+              >Public invitation terms could not be confirmed. Check them before
+              making a decision.</b
+            >
+          </p>
+          <p>
+            Premium options. Check text limits. View Channel, Send Messages and
+            Embed Links. Review join events. Avoid image profiles and duplicate
+            greetings.
+          </p>
+          <p>
+            Open Welcome in the dashboard. Under member join messages choose a
+            channel message in the mapped room. Use text only and save. Leave
+            private messages and welcome images off. Reopen the page and verify
+            the saved destination.
+          </p>
+          <p>
+            Bot user ID 282859044593598464 · Verify the invitation separately
+          </p>
+          <p>
+            <a href="https://docs.probot.io/en/modules/welcome"
+              >ProBot reference</a
+            >
+            ·
+            <a href="https://probot.io/privacy-policy">Data or service terms</a>
+          </p>
+        </details>
+        <p>
+          <b>Practice check</b> · Join with direct messages off. Expect one
+          greeting, a readable next step and no automatic access.
+        </p>
+        <p>
+          <b>If it fails</b> · Disable the greeting and leave the permanent
+          welcome.
+        </p>
+      </section>
+      <section id="gate">
+        <h2>Check newcomers</h2>
+        <p>
+          Choose a room everyone can read. Grant only the entry role after a
+          successful challenge. Never grant it on join or through an interest
+          menu. Keep human approval available.
+        </p>
+
+        <details>
+          <summary>Captcha.bot · research only</summary>
+          <p>
+            <b
+              >Challenge completion untested. Stop if extra permissions are
+              mandatory or there is no accessible staff option.</b
+            >
+          </p>
+          <p>
+            Free web check with one role. Image challenges cost extra. Manage
+            Roles plus panel viewing, posting and embeds. External web
+            verification links a Discord account to a browser session. Explain
+            privacy and offer human help.
+          </p>
+          <p>
+            On captcha.bot open your server dashboard. Set verification channel
+            and verified role below. Choose Button panel and web verification.
+            Save and post once. Disable kick and ban timers. Check the exact
+            captcha.bot domain. Never run commands, scan a login QR code or
+            share login codes.
+          </p>
+          <p>
+            Bot user ID 512333785338216465 · Verify the invitation separately
+          </p>
+          <p>
+            <a href="https://docs.captcha.bot/introduction/getting-started"
+              >Captcha.bot reference</a
+            >
+            · <a href="https://www.captcha.bot/legal">Data or service terms</a>
+          </p>
+        </details>
+        <details>
+          <summary>Double Counter · research only</summary>
+          <p>
+            <b
+              >The public invite requested Administrator. Decline it. Keep staff
+              approval.</b
+            >
+          </p>
+          <p>
+            Free detection. Check paid actions. Discord ID and IP address checks
+            may affect shared households. Review appeals and role grants.
+            Decline automatic bans.
+          </p>
+          <p>
+            Review the setup wizard without restarting an existing setup.
+            Compare the verification room and verified role with the map.
+            Require private logs and no public failure notices. If VPN or
+            shared-network failures could identify a member, stop. Keep an
+            appeal route open.
+          </p>
+          <p>
+            Bot identity unconfirmed · Invitation application ID
+            703886990948565003
+          </p>
+          <p>
+            <a href="https://docs.doublecounter.gg/double-counter-en/setup"
+              >Double Counter reference</a
+            >
+            ·
+            <a href="https://docs.doublecounter.gg/double-counter-en/legal"
+              >Data or service terms</a
+            >
+          </p>
+        </details>
+        <details>
+          <summary>Wick · research only</summary>
+          <p>
+            <b
+              >The public invite requested Administrator. Decline it for this
+              job.</b
+            >
+          </p>
+          <p>
+            Confirm verification tier. Review account signals, quarantine and
+            moderation powers. Avoid competing grants.
+          </p>
+          <p>
+            Before automatic setup, compare quarantine, trusted roles and
+            enforcement with existing rules. A newcomer check must not change
+            who can punish members. Skip extra owners, immunity and automatic
+            sanctions. If these changes cannot be isolated, leave setup off and
+            use staff approval.
+          </p>
+          <p>
+            Bot identity unconfirmed · Invitation application ID
+            536991182035746816
+          </p>
+          <p>
+            <a href="https://docs.wickbot.com/setup/">Wick reference</a> ·
+            <a href="https://wickbot.com/legal/privacy"
+              >Data or service terms</a
+            >
+          </p>
+        </details>
+        <p>
+          <b>Practice check</b> · With DMs off, check that the interior is
+          hidden. Cancel first. Try again and confirm only the intended role
+          opens it. Test help without a challenge. Staff rooms must stay hidden.
+        </p>
+        <p>
+          <b>If it fails</b> · Restore private staff approval first. Disable the
+          grant, then retire the panel.
+        </p>
+      </section>
+      <section id="menu">
+        <h2>Choose interests</h2>
+        <p>
+          Offer one harmless optional role. Keep access to staff rooms and gated
+          conversations independent of this choice.
+        </p>
+
+        <details>
+          <summary>Carl-bot · research only</summary>
+          <p>
+            <b
+              >The public invite included kick and ban powers. Decline those for
+              a menu.</b
+            >
+          </p>
+          <p>
+            Check free menu limits against Premium. Manage Roles and menu access
+            expose role choices. Prefer Onboarding.
+          </p>
+          <p>
+            In a practice server start /reactionrole make as a manager. Pick the
+            mapped room and a normal, removable reaction. Pair one emoji with
+            the interest role. Leave automatic and sticky grants off. Remove the
+            pairing if the role stays after reversing the reaction.
+          </p>
+          <p>
+            Bot user ID 235148962103951360 · Invitation application ID
+            235148962103951360
+          </p>
+          <p>
+            <a
+              href="https://github.com/botlabs-gg/carlbot-docs/blob/master/docs/roles.md"
+              >Carl-bot reference</a
+            >
+            ·
+            <a href="https://botlabs.gg/privacy-policy/"
+              >Data or service terms</a
+            >
+          </p>
+        </details>
+        <details>
+          <summary>YAGPDB · research only</summary>
+          <p>
+            <b
+              >Confirm the invitation from the official control panel. Check for
+              custom commands assigning the same role.</b
+            >
+          </p>
+          <p>
+            Review premium limits. Role assignments and Manage Roles. Inspect
+            custom commands for other grants.
+          </p>
+          <p>
+            In Self-assignable Roles create an interest group with only the
+            mapped badge. Allow removal. Use the role menu creation command for
+            that group in the mapped room. Check the emoji mapping. Remove the
+            menu if a second choice or custom command can grant Member.
+          </p>
+          <p>Bot identity unconfirmed · Verify the invitation separately</p>
+          <p>
+            <a
+              href="https://github.com/botlabs-gg/yagpdb-docs/blob/master/tools-and-utilities/self-assignable-roles.md"
+              >YAGPDB reference</a
+            >
+            ·
+            <a href="https://botlabs.gg/privacy-policy/"
+              >Data or service terms</a
+            >
+          </p>
+        </details>
+        <details>
+          <summary>Sapphire · research only</summary>
+          <p>
+            <b
+              >The general invite requests broad powers. Decline unrelated
+              moderation and management.</b
+            >
+          </p>
+          <p>
+            Marketed as free. Recheck terms. Check menu support and Manage
+            Roles. Review seven-day message metadata collection. Avoid competing
+            automations.
+          </p>
+          <p>
+            Inspect Message components. Look for a button that can toggle just
+            the mapped interest. Label it with the badge name and provide a
+            staff alternative. If you cannot confirm both add and remove actions
+            in the dashboard, skip the button.
+          </p>
+          <p>
+            Bot identity unconfirmed · Invitation application ID
+            678344927997853742
+          </p>
+          <p>
+            <a href="https://sapph.xyz/">Sapphire reference</a> ·
+            <a href="https://sapph.xyz/privacy">Data or service terms</a>
+          </p>
+        </details>
+        <p>
+          <b>Practice check</b> · Add and remove the interest. Check that
+          neither action gives membership or access to private history.
+        </p>
+        <p>
+          <b>If it fails</b> · Disable the menu and let staff make changes
+          privately.
+        </p>
+      </section>
+      <section id="tickets">
+        <h2>Private support</h2>
+        <p>
+          Use an explicitly bot-managed category. Restrict each ticket to its
+          author and assigned helpers. Review transcript retention.
+        </p>
+        <h3>Someone can see a stranger’s ticket</h3>
+        <ol>
+          <li>
+            Pause new tickets. Keep the public help button separate from the
+            hidden category where the bot creates tickets. Mark only that
+            private category as bot-managed.
+          </li>
+          <li>
+            Check current readers in Security audit. In Migrate, open
+            <b>Repair one bot-managed room</b>. Pick the exact room and mistaken
+            role. Review lost access before approving. The helper changes one
+            existing View Channel grant to a block. Other roles, administrators
+            and personal rules can still let people in.
+          </li>
+          <li>
+            Rescan and check the old room. If the problem is inherited, the room
+            follows its category or the app cannot verify the rules, review the
+            provider settings and category with staff. Do not sync all tickets.
+            For a service you don’t recognize, ask who gets access by default,
+            where closed tickets go and who can read the copies.
+          </li>
+          <li>
+            Fix the provider’s template separately. In Bot guides choose
+            Installed and record the new ticket test only after checking with
+            two members. That report does not clear an alert on an older room.
+          </li>
+        </ol>
+        <a
+          href="https://docs.discord.com/developers/resources/channel#edit-channel-permissions"
+          >How Discord changes one permission entry</a
+        >
+        <details>
+          <summary>Ticket Tool · research only</summary>
+          <p>
+            <b
+              >Confirm permissions and transcript deletion terms first. Stop if
+              all requested powers are mandatory.</b
+            >
+          </p>
+          <p>
+            Check panel and transcript limits. Private conversations and
+            transcripts. Review Manage Channels and ticket exceptions.
+          </p>
+          <p>
+            In Panel Configs inspect one support panel. Put the button in the
+            public read-only help room. Choose the separate private category for
+            new tickets and a small helper team. Keep transcripts off until
+            access and deletion are agreed. Fix the panel for future tickets,
+            then check old rooms individually. Open a fresh ticket to test the
+            new settings.
+          </p>
+          <p>Bot identity unconfirmed · Verify the invitation separately</p>
+          <p>
+            <a href="https://docs.tickettool.xyz/dashboard/panel-configs"
+              >Ticket Tool reference</a
+            >
+            · Confirm retention and deletion with the provider before
+            continuing.
+          </p>
+        </details>
+        <p>
+          <b>Practice check</b> · Use two ordinary accounts. Neither should see
+          the other ticket, even after closing it.
+        </p>
+        <p>
+          <b>If it fails</b> · Close intake, restrict archives and offer private
+          staff contact.
+        </p>
+      </section>
+      <section id="trap">
+        <h2>Warning room alerts</h2>
+        <p>
+          Use an isolated, signposted room outside onboarding. Require private
+          logs only. No deleting, banning, kicking or timeouts.
+        </p>
+
+        <details>
+          <summary>Iris · research only</summary>
+          <p>
+            <b
+              >Early access. Keep off unless moderation powers can be
+              removed.</b
+            >
+          </p>
+          <p>
+            Invite-only beta. Confirm terms. Review stored message logs. Default
+            action can remove people. Require Log only and deletion off.
+          </p>
+          <p>
+            Under Admin → Moderation → Honeypot inspect Trap channels. Require
+            Log only, deletion off and a private staff destination. Never accept
+            the default removal action. A room with posting blocked cannot prove
+            an alert works. Leave it closed until a separate practice test.
+          </p>
+          <p>
+            Bot identity unconfirmed · Invitation application ID
+            1464611588442030196
+          </p>
+          <p>
+            <a href="https://irisbot.site/docs/honeypot">Iris reference</a> ·
+            <a href="https://irisbot.site/privacy">Data or service terms</a>
+          </p>
+        </details>
+        <details>
+          <summary>Garita · research only</summary>
+          <p>
+            <b>Decline Ban Members. Do not rely on an observation default.</b>
+          </p>
+          <p>
+            Security described as free. Skip for alert-only use. The documented
+            honeypot asks for Ban Members. Review incident retention and
+            appeals.
+          </p>
+          <p>
+            Use the website simulator to compare Observation with enforcement
+            without installing. Check for a private record and no deletion or
+            removal. A simulation proves nothing about Discord delivery. Keep
+            the module off and use manual staff reports.
+          </p>
+          <p>
+            Bot identity unconfirmed · Invitation application ID
+            1565150711870783618
+          </p>
+          <p>
+            <a href="https://garitabot.com/en/honeypot">Garita reference</a> ·
+            <a href="https://garitabot.com/en/privacy">Data or service terms</a>
+          </p>
+        </details>
+        <p>
+          <b>Practice check</b> · Only in a disposable server without punishment
+          powers, check one harmless event reaches staff privately. Never test
+          on unsuspecting members.
+        </p>
+        <p><b>If it fails</b> · Disable the alert and close posting.</p>
+      </section>
+      <section id="stats">
+        <h2>Activity reports</h2>
+        <p>
+          Use private aggregate reports. Explain collection, retention and
+          opt-out before enabling.
+        </p>
+
+        <details>
+          <summary>Statbot · research only</summary>
+          <p>
+            <b
+              >The public invite requested Administrator. Decline it. Collection
+              can begin on join.</b
+            >
+          </p>
+          <p>
+            Free view covers 30 days. Older history costs extra. Viewing limits
+            do not delete old activity data. Request removal. Skip role and
+            channel management for basic stats.
+          </p>
+          <p>
+            Before inviting, review Settings → Stats for exclusions and who can
+            view the dashboard. Require private rooms excluded from the start.
+            If this cannot be done, skip collection. For an existing install
+            check deletion separately from the chart date range.
+          </p>
+          <p>
+            Bot identity unconfirmed · Invitation application ID
+            491769129318088714
+          </p>
+          <p>
+            <a href="https://docs.statbot.net/docs/usage/settings/stats/"
+              >Statbot reference</a
+            >
+            ·
+            <a href="https://docs.statbot.net/docs/faq/general/delete-data/"
+              >Data or service terms</a
+            >
+          </p>
+        </details>
+        <details>
+          <summary>ServerStats · research only</summary>
+          <p>
+            <b
+              >Inspect channel management and isolate the counter area first.</b
+            >
+          </p>
+          <p>
+            Premium extras. Channel IDs and counters can expose small groups.
+            Review Manage Channels and isolate counters.
+          </p>
+          <p>
+            Review /setup and its channel and template choices in practice. Use
+            /counter list to check options. Choose only a server total. Skip
+            per-role counters and extra channels. Confirm each generated room
+            follows its category before keeping it.
+          </p>
+          <p>
+            Bot identity unconfirmed · Invitation application ID
+            458276816071950337
+          </p>
+          <p>
+            <a href="https://serverstats.bot/setup">ServerStats reference</a> ·
+            <a href="https://serverstats.bot/privacy-statement"
+              >Data or service terms</a
+            >
+          </p>
+        </details>
+        <p>
+          <b>Practice check</b> · Check a sample contains no private content or
+          identifying counts.
+        </p>
+        <p><b>If it fails</b> · Stop collection and request deletion.</p>
+      </section>
+      <section id="listing">
+        <h2>Public discovery</h2>
+        <p>
+          Keep invites private until entry works. Check public descriptions and
+          invite destinations with staff.
+        </p>
+
+        <details>
+          <summary>Disboard · research only</summary>
+          <p>
+            <b
+              >Public discovery is optional. Verify the invitation and listing
+              owner before sharing anything.</b
+            >
+          </p>
+          <p>
+            Free and Pro terms differ. Review invite creation and join tracking.
+            Skip public listings for private servers.
+          </p>
+          <p>
+            Review the draft description, tags and invite destination privately.
+            Never list a private community. Require staff approval before
+            publication. Skip automated bumps and rewards for reviews. If a
+            preview exposes private details, discard it and revoke the invite.
+          </p>
+          <p>Bot identity unconfirmed · Verify the invitation separately</p>
+          <p>
+            <a href="https://disboard.org/site/guidelines"
+              >Disboard reference</a
+            >
+            · <a href="https://disboard.org/site/tos">Data or service terms</a>
+          </p>
+        </details>
+        <p>
+          <b>Practice check</b> · Preview as a stranger. Only approved public
+          information should appear.
+        </p>
+        <p>
+          <b>If it fails</b> · Remove the listing and revoke the listing invite.
+        </p>
+      </section>
+      <p>
+        December 13, 2026 · Recheck before use and by March 12, 2027.
+        <a href="bots.html">Return to the setup and testing guide</a>.
+      </p>
+    </main>
+  </body>
+</html>

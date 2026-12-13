@@ -73,7 +73,8 @@ type Provider = {
   // Discord role tags identify the bot user. Older apps can have a different OAuth ID.
   id?: string;
   applicationId?: string;
-  steps?: string;
+  steps: string;
+  evidence: string;
   policy?: string;
 };
 export function identity(c: Provider) {
@@ -87,6 +88,8 @@ export function identity(c: Provider) {
 export const catalog: Provider[] = [
   {
     name: "Dyno",
+    evidence:
+      "One greeting reached a practice member with DMs off. Only this path was observed.",
     id: "155149108183695360",
     applicationId: "161660517914509312",
     job: "welcome",
@@ -100,6 +103,8 @@ export const catalog: Provider[] = [
   },
   {
     name: "Captcha.bot",
+    evidence:
+      "Challenge completion untested. Stop if extra permissions are mandatory or there is no accessible staff option.",
     id: "512333785338216465",
     job: "gate",
     site: "https://docs.captcha.bot/introduction/getting-started",
@@ -112,60 +117,92 @@ export const catalog: Provider[] = [
   },
   {
     name: "Carl-bot",
+    evidence:
+      "The public invite included kick and ban powers. Decline those for a menu.",
+    applicationId: "235148962103951360",
+    steps:
+      "In a practice server start /reactionrole make as a manager. Pick the mapped room and a normal, removable reaction. Pair one emoji with the interest role. Leave automatic and sticky grants off. Remove the pairing if the role stays after reversing the reaction.",
     policy: "https://botlabs.gg/privacy-policy/",
     job: "menu",
     id: "235148962103951360",
-    site: "https://carl.gg/",
+    site: "https://github.com/botlabs-gg/carlbot-docs/blob/master/docs/roles.md",
     cost: "Check free menu limits against Premium.",
     review:
       "Manage Roles and menu access expose role choices. Prefer Onboarding.",
   },
   {
     name: "MEE6",
+    evidence:
+      "Confirm the actual bot invitation. Signing into the dashboard alone does not identify it.",
+    policy: "https://mee6.xyz/privacy.html",
+    steps:
+      "In Welcome & Goodbye look for the public join message. Use the mapped room and one line of plain text. Leave private greetings, automatic roles, files and mass mentions off. If the switches are bundled or paid, keep a pinned welcome instead.",
     job: "welcome",
-    site: "https://mee6.xyz/",
+    site: "https://mee6bot.freshdesk.com/support/solutions/articles/101000484903-what-permissions-does-mee6-need-",
     cost: "Premium options. Check greeting limits.",
     review:
       "Welcome can request mass mentions and file uploads. Decline extra powers. Review stored join data.",
   },
   {
     name: "ProBot",
+    evidence:
+      "Public invitation terms could not be confirmed. Check them before making a decision.",
+    steps:
+      "Open Welcome in the dashboard. Under member join messages choose a channel message in the mapped room. Use text only and save. Leave private messages and welcome images off. Reopen the page and verify the saved destination.",
     policy: "https://probot.io/privacy-policy",
     id: "282859044593598464",
     job: "welcome",
-    site: "https://probot.io/",
+    site: "https://docs.probot.io/en/modules/welcome",
     cost: "Premium options. Check text limits.",
     review:
       "View Channel, Send Messages and Embed Links. Review join events. Avoid image profiles and duplicate greetings.",
   },
   {
     name: "Double Counter",
+    evidence:
+      "The public invite requested Administrator. Decline it. Keep staff approval.",
+    applicationId: "703886990948565003",
+    steps:
+      "Review the setup wizard without restarting an existing setup. Compare the verification room and verified role with the map. Require private logs and no public failure notices. If VPN or shared-network failures could identify a member, stop. Keep an appeal route open.",
     policy: "https://docs.doublecounter.gg/double-counter-en/legal",
     job: "gate",
-    site: "https://doublecounter.gg/",
+    site: "https://docs.doublecounter.gg/double-counter-en/setup",
     cost: "Free detection. Check paid actions.",
     review:
       "Discord ID and IP address checks may affect shared households. Review appeals and role grants. Decline automatic bans.",
   },
   {
     name: "Wick",
+    evidence:
+      "The public invite requested Administrator. Decline it for this job.",
+    applicationId: "536991182035746816",
+    steps:
+      "Before automatic setup, compare quarantine, trusted roles and enforcement with existing rules. A newcomer check must not change who can punish members. Skip extra owners, immunity and automatic sanctions. If these changes cannot be isolated, leave setup off and use staff approval.",
     policy: "https://wickbot.com/legal/privacy",
     job: "gate",
-    site: "https://wickbot.com/",
+    site: "https://docs.wickbot.com/setup/",
     cost: "Confirm verification tier.",
     review:
       "Review account signals, quarantine and moderation powers. Avoid competing grants.",
   },
   {
     name: "Ticket Tool",
+    evidence:
+      "Confirm permissions and transcript deletion terms first. Stop if all requested powers are mandatory.",
+    steps:
+      "In Panel Configs inspect one support panel. Put the button in the public read-only help room. Choose the separate private category for new tickets and a small helper team. Keep transcripts off until access and deletion are agreed. Fix the panel for future tickets, then check old rooms individually. Open a fresh ticket to test the new settings.",
     job: "tickets",
-    site: "https://tickettool.xyz/",
+    site: "https://docs.tickettool.xyz/dashboard/panel-configs",
     cost: "Check panel and transcript limits.",
     review:
       "Private conversations and transcripts. Review Manage Channels and ticket exceptions.",
   },
   {
     name: "Iris",
+    evidence: "Early access. Keep off unless moderation powers can be removed.",
+    applicationId: "1464611588442030196",
+    steps:
+      "Under Admin → Moderation → Honeypot inspect Trap channels. Require Log only, deletion off and a private staff destination. Never accept the default removal action. A room with posting blocked cannot prove an alert works. Leave it closed until a separate practice test.",
     policy: "https://irisbot.site/privacy",
     job: "trap",
     site: "https://irisbot.site/docs/honeypot",
@@ -175,24 +212,37 @@ export const catalog: Provider[] = [
   },
   {
     name: "Garita",
+    evidence: "Decline Ban Members. Do not rely on an observation default.",
+    applicationId: "1565150711870783618",
+    steps:
+      "Use the website simulator to compare Observation with enforcement without installing. Check for a private record and no deletion or removal. A simulation proves nothing about Discord delivery. Keep the module off and use manual staff reports.",
     policy: "https://garitabot.com/en/privacy",
     job: "trap",
-    site: "https://garitabot.com/en/support",
+    site: "https://garitabot.com/en/honeypot",
     cost: "Security described as free.",
     review:
       "Skip for alert-only use. The documented honeypot asks for Ban Members. Review incident retention and appeals.",
   },
   {
     name: "YAGPDB",
+    evidence:
+      "Confirm the invitation from the official control panel. Check for custom commands assigning the same role.",
+    steps:
+      "In Self-assignable Roles create an interest group with only the mapped badge. Allow removal. Use the role menu creation command for that group in the mapped room. Check the emoji mapping. Remove the menu if a second choice or custom command can grant Member.",
     policy: "https://botlabs.gg/privacy-policy/",
     job: "menu",
-    site: "https://yagpdb.xyz/",
+    site: "https://github.com/botlabs-gg/yagpdb-docs/blob/master/tools-and-utilities/self-assignable-roles.md",
     cost: "Review premium limits.",
     review:
       "Role assignments and Manage Roles. Inspect custom commands for other grants.",
   },
   {
     name: "Sapphire",
+    evidence:
+      "The general invite requests broad powers. Decline unrelated moderation and management.",
+    applicationId: "678344927997853742",
+    steps:
+      "Inspect Message components. Look for a button that can toggle just the mapped interest. Label it with the badge name and provide a staff alternative. If you cannot confirm both add and remove actions in the dashboard, skip the button.",
     policy: "https://sapph.xyz/privacy",
     job: "menu",
     site: "https://sapph.xyz/",
@@ -202,27 +252,40 @@ export const catalog: Provider[] = [
   },
   {
     name: "Statbot",
+    evidence:
+      "The public invite requested Administrator. Decline it. Collection can begin on join.",
+    applicationId: "491769129318088714",
+    steps:
+      "Before inviting, review Settings → Stats for exclusions and who can view the dashboard. Require private rooms excluded from the start. If this cannot be done, skip collection. For an existing install check deletion separately from the chart date range.",
     policy: "https://docs.statbot.net/docs/faq/general/delete-data/",
     job: "stats",
-    site: "https://statbot.net/",
+    site: "https://docs.statbot.net/docs/usage/settings/stats/",
     cost: "Free view covers 30 days. Older history costs extra.",
     review:
       "Viewing limits do not delete old activity data. Request removal. Skip role and channel management for basic stats.",
   },
   {
     name: "ServerStats",
+    evidence: "Inspect channel management and isolate the counter area first.",
+    applicationId: "458276816071950337",
+    steps:
+      "Review /setup and its channel and template choices in practice. Use /counter list to check options. Choose only a server total. Skip per-role counters and extra channels. Confirm each generated room follows its category before keeping it.",
     policy: "https://serverstats.bot/privacy-statement",
     job: "stats",
-    site: "https://serverstats.bot/",
+    site: "https://serverstats.bot/setup",
     cost: "Premium extras.",
     review:
       "Channel IDs and counters can expose small groups. Review Manage Channels and isolate counters.",
   },
   {
     name: "Disboard",
+    evidence:
+      "Public discovery is optional. Verify the invitation and listing owner before sharing anything.",
+    steps:
+      "Review the draft description, tags and invite destination privately. Never list a private community. Require staff approval before publication. Skip automated bumps and rewards for reviews. If a preview exposes private details, discard it and revoke the invite.",
     policy: "https://disboard.org/site/tos",
     job: "listing",
-    site: "https://disboard.org/",
+    site: "https://disboard.org/site/guidelines",
     cost: "Free and Pro terms differ.",
     review:
       "Review invite creation and join tracking. Skip public listings for private servers.",
@@ -234,12 +297,15 @@ export const options = z.object({
     .enum(["Suggest", "Discord", "Installed", "Research", "Manual", "Skip"])
     .default("Suggest"),
   bot: id.optional(),
+  research: z.string().max(40).optional(),
+  category: id.optional(),
   room: id.optional(),
   role: id.optional(),
   responsible: z.enum(["Owner", "Staff"]).default("Owner"),
   confirmed: z.boolean().optional(),
   duplicate: z.boolean().optional(),
   configured: z.string().max(320).optional(),
+  ticketResult: z.enum(["Passed", "Failed"]).optional(),
   tested: z.string().max(320).optional(),
 });
 export const handoff = z.object({

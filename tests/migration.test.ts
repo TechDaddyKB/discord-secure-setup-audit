@@ -1,4 +1,5 @@
 import test from "node:test";
+import { repair } from "../desktop/exception";
 import assert from "node:assert/strict";
 import { choices, rows } from "../src/handoff";
 import {
@@ -449,4 +450,80 @@ test("Full maintenance exempts resident bots but not human subscribers and prese
   assert.equal(room(p.base, snow(12))!.name, "room2");
   assert.equal(room(s, snow(12))!.name, "staff-choice");
   assert.equal(operations(p, lib).length, 0);
+});
+
+function ticketFixture() {
+  const { s, p } = fixture();
+  for (const server of [s, p.base, p.draft]) {
+    const c = room(server, snow(13))!;
+    changeRule(c, member, view, "Allow");
+    c.permission_overwrites.push({
+      id: "regular",
+      type: 1,
+      allow: String(view),
+      deny: "0",
+    });
+    server.members!.push({ ref: "other", bot: false, roles: [member] });
+  }
+  room(p.draft, snow(3))!.policy = "bot";
+  return {
+    s,
+    p,
+    o: options.parse({ exceptionRoom: snow(13), exceptionRole: member }),
+  };
+}
+test("One managed ticket repair preserves participants and can be reversed after a fresh check", async () => {
+  const { s, p, o } = ticketFixture(),
+    before = structuredClone(s);
+  const run = repair(p, s, o, lib),
+    tx = transport(s);
+  await execute(run, tx.port, memory, lib);
+  assert.equal(tx.count(), 1);
+  assert.equal(run.cursor, 1);
+  const expected = structuredClone(before);
+  changeRule(room(expected, snow(13))!, member, view, "Deny");
+  assert.deepEqual(s, expected);
+  commitResult(p, run);
+  assert.equal(rules(room(p.draft, snow(13))!), rules(room(s, snow(13))!));
+  const changed = structuredClone(s);
+  changed.threads!.push({
+    name: "new thread",
+    parent: snow(13),
+    private: true,
+    locked: false,
+  });
+  assert.equal(reverse(run, changed, [], lib).steps.length, 0);
+  const undo = reverse(run, s, [], lib);
+  assert.equal(undo.history, true);
+  assert.equal(undo.steps[0]?.exceptionRole, member);
+  await execute(undo, tx.port, memory, lib);
+  assert.deepEqual(s, before);
+});
+test("One-room repairs refuse ordinary categories, staff, onboarding, drift and unresolved people", () => {
+  for (const variant of [
+    "ordinary",
+    "staff",
+    "default",
+    "drift",
+    "missing",
+    "scope",
+    "noGrant",
+    "sync",
+  ]) {
+    const { s, p, o } = ticketFixture();
+    if (variant === "ordinary") room(p.draft, snow(3))!.policy = "ordinary";
+    if (variant === "staff") o.exceptionRole = staff;
+    if (variant === "default") s.defaults.push(snow(13));
+    if (variant === "drift") room(s, snow(13))!.name = "changed";
+    if (variant === "missing") s.members = [];
+    if (variant === "scope")
+      p.layout = { ...p.layout!, strategy: "Custom Scope", selected: [] };
+    if (variant === "noGrant") o.exceptionRole = guild;
+    if (variant === "sync")
+      for (const server of [s, p.base, p.draft])
+        room(server, snow(13))!.permission_overwrites = structuredClone(
+          room(server, snow(3))!.permission_overwrites,
+        );
+    assert.throws(() => repair(p, s, o, lib), variant);
+  }
 });

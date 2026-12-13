@@ -71,6 +71,7 @@ export type Step = {
   status: "Pending" | "Unverified" | "Verified" | "Failed" | "Conflict";
   rooms?: Room[];
   roles?: Role[];
+  exceptionRole?: string;
   fix?: Fix;
   member?: { ref: string; role: string; add: boolean };
   create?: boolean;
@@ -1011,6 +1012,7 @@ export function commitResult(p: Project, run: Run) {
   remapPosts(p, map);
   for (const item of Object.values(p.handoff?.tasks ?? {})) {
     if (item.room) item.room = map(item.room);
+    if (item.category) item.category = map(item.category);
     if (item.role) item.role = map(item.role);
   }
   if (p.handoff) {
@@ -1054,6 +1056,13 @@ export function commitResult(p: Project, run: Run) {
       const t = room(run.target, c.id)!;
       // A temporary hold must not adopt an unrelated outside edit as our baseline.
       if (equalRoom(t, room(run.original, c.id))) continue;
+      if (op.exceptionRole) {
+        const draft = room(p.draft, c.id);
+        if (draft && equalRoom(draft, room(run.original, c.id)))
+          draft.permission_overwrites = structuredClone(
+            t.permission_overwrites,
+          );
+      }
       const old = room(p.base, c.id);
       if (old) Object.assign(old, structuredClone(t));
       else p.base.rooms.push(structuredClone(t));

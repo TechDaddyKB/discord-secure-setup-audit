@@ -61,6 +61,21 @@ export function Migrate({
   const update = (patch: Partial<Options>) => set({ ...o, ...patch });
   const rows = operations(p, lib, live);
   const roles = p.draft.roles.filter((r) => !r.managed && r.id !== p.draft.id);
+  const managed = p.draft.rooms.filter(
+    (c) =>
+      c.type === 0 &&
+      p.draft.rooms.some(
+        (cat) => cat.id === c.parent_id && cat.policy === "bot",
+      ),
+  );
+  const exception = managed.find((c) => c.id === o.exceptionRoom);
+  const grants = p.draft.roles.filter(
+    (r) =>
+      !r.managed &&
+      exception?.permission_overwrites.some(
+        (x) => !x.type && x.id === r.id && BigInt(x.allow) & 1024n,
+      ),
+  );
   const phased = p.migration.startsWith("Phase in");
   const planMessage =
     "We’re updating server permissions. Chat and voice may be interrupted. Please wait for the all-clear and contact staff privately if you need help.";
@@ -155,6 +170,56 @@ export function Migrate({
                 </button>
               </article>
             ) : null}
+            {!!managed.length && (
+              <details>
+                <summary>Repair one bot-managed room</summary>
+                <p>
+                  Use this only when a role can read a private ticket by
+                  mistake. Pick the exact room and role. This separate preview
+                  blocks View Channel for that role alone. It leaves personal
+                  rules and other rooms untouched. Check protected staff below
+                  first.
+                </p>
+                <Picker
+                  label="Existing bot-managed room"
+                  value={o.exceptionRoom}
+                  change={(exceptionRoom) =>
+                    update({ exceptionRoom, exceptionRole: "" })
+                  }
+                  items={[
+                    { id: "", name: "Choose one ticket" },
+                    ...managed.map((c) => ({
+                      id: c.id,
+                      name: "#" + c.name + " · " + c.id,
+                    })),
+                  ]}
+                />
+                <Picker
+                  label="Unwanted View Channel grant"
+                  value={o.exceptionRole}
+                  change={(exceptionRole) => update({ exceptionRole })}
+                  items={[
+                    { id: "", name: "Choose one role" },
+                    ...grants.map((r) => ({
+                      id: r.id,
+                      name: r.name + " · " + r.id,
+                    })),
+                  ]}
+                />
+                <button
+                  disabled={!o.exceptionRole}
+                  onClick={() => request("repair")}
+                >
+                  Preview just this repair
+                </button>
+                <p>
+                  Another role or a personal grant may still open this room.
+                  Review current readers in Security audit. For future rooms,
+                  change the provider’s ticket template in Bot guides and test a
+                  new ticket separately.
+                </p>
+              </details>
+            )}
             {rows.map((row) => (
               <label key={row.id}>
                 <input
