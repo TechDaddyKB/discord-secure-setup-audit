@@ -283,6 +283,7 @@ export function generate(
   changeRule(staff, "Moderator", view, "Allow");
   add("staff-chat", staff);
   add("announcements", main);
+  add("ask-for-help", add("Support"));
   const c = add("old-reports", main);
   sync(s, c, main);
   c.permission_overwrites = structuredClone(staff.permission_overwrites);
@@ -304,7 +305,7 @@ export function generate(
       membership === "Open"
         ? "Read the rules before posting."
         : "Ask staff about getting the Member role.",
-      "Need help? Contact a moderator privately.",
+      "Need help? Ask in #ask-for-help. Never post personal details.",
     ],
   };
 }

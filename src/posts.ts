@@ -63,7 +63,10 @@ export function links(p: Project) {
   return {
     rules: a?.rules ?? find("rules"),
     verification: a?.verification ?? g?.room ?? find("verify"),
-    help: a?.help ?? find("help"),
+    help:
+      a?.help ??
+      find("help") ??
+      (s.id === "everyone" ? find("ask-for-help") : undefined),
     role: a?.role ?? g?.role,
     service,
   };

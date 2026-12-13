@@ -9,6 +9,10 @@ export async function planServer(page) {
   await page.getByText(/Combine templates ·/).click();
   await page.getByLabel("Streamer / Content Creator", { exact: true }).check();
   await button("Choose membership").click();
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.textContent),
+    "Welcome new members",
+  );
   await page.getByLabel("Use Community Onboarding", { exact: true }).check();
   await select("Membership choice").selectOption("Hybrid");
   await button("Choose activities").click();

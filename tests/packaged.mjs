@@ -135,6 +135,16 @@ async function stop() {
   app = undefined;
 }
 try {
+  await (
+    await import("./first-owner.mjs")
+  ).firstOwner({
+    launch,
+    stop,
+    desktop: () => app,
+    profile: join(root, "first-owner"),
+    password,
+    localPassword,
+  });
   let page = await launch(local);
   if (fallback) {
     await page.getByText("Explore a sample audit").click();
