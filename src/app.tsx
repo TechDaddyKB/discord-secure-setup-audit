@@ -112,6 +112,13 @@ function App() {
   const [capture, record] = useState(false);
   const [roles, pick] = useState<string[]>([]),
     [busy, wait] = useState(false);
+  const titleRef = React.useRef<HTMLHeadingElement>(null);
+  const lastProject = React.useRef<string | undefined>(undefined);
+  React.useLayoutEffect(() => {
+    if (lastProject.current !== (p ? slot : undefined))
+      titleRef.current?.focus();
+    lastProject.current = p ? slot : undefined;
+  }, [slot, !!p]);
   async function run(fn: () => Promise<void>) {
     wait(true);
     say("Working…");
@@ -267,7 +274,11 @@ function App() {
   const status = (
     <>
       <div role="status">{msg}</div>
-      {p && <small>{saved}</small>}
+      {p && (
+        <small role="status" aria-atomic="true">
+          {saved}
+        </small>
+      )}
     </>
   );
   async function visitTask(fn: () => Promise<void>) {
@@ -852,6 +863,37 @@ function App() {
         <img src="tdd-head.png" width="42" alt="Tech Daddy Digital" />
         <strong>Discord Secure Setup &amp; Audit</strong>
         <small>Internal build · Practice servers only</small>
+        <details className="quick-help">
+          <summary>Help and shortcuts</summary>
+          <h2>When do I change Discord?</h2>
+          <p>
+            The sample and template stay on your computer. A scan reads
+            settings. Confirming a review only checks your plan. A migration or
+            message approval can make the changes named in the Discord request.
+            Check the server, number and actions before approving. If unsure,
+            stop.
+          </p>
+          <h2>Can’t receive direct messages?</h2>
+          <p>
+            Give newcomers a place to ask for help before they have a role. In
+            Bot guides, check the newcomer room. If the entrance is read-only,
+            plan a separate help category where newcomers can post a simple
+            request. Never ask for private details there. Staff should check
+            agreement and give only the entry role.
+          </p>
+          <h2>How do I come back?</h2>
+          <p>
+            Wait for the encrypted save before closing. If saving is off, open
+            Project and set a local passphrase. Resume the project and check
+            Compare for skipped questions. Restore starting layout discards all
+            draft room and permission changes. It cannot undo a live change.
+          </p>
+          <p>
+            Use Tab and Shift+Tab to move, Enter to choose and Escape to cancel
+            a preview. Hold Ctrl (Command on Mac) with plus or minus to zoom.
+            Use 0 with the same key to reset.
+          </p>
+        </details>
         {session}
       </header>
       <main>
@@ -879,7 +921,9 @@ function App() {
         {!p || !s ? (
           <>
             <img src="secure-setup.svg" width="68" alt="" />
-            <h1>Who can see your channels?</h1>
+            <h1 ref={titleRef} tabIndex={-1}>
+              Who can see your channels?
+            </h1>
             <p>
               Plan a new server or find permission surprises in one you own. Try
               the example first. It stays on this computer.
@@ -932,7 +976,9 @@ function App() {
             >
               ← Projects
             </button>
-            <h1>{s.name}</h1>
+            <h1 ref={titleRef} tabIndex={-1}>
+              {s.name}
+            </h1>
             {p.review && (
               <section>
                 <h2>Offline review</h2>
@@ -956,6 +1002,12 @@ function App() {
               {s.rooms.filter((r) => r.type !== 4).length} rooms
             </p>
             {status}
+            {p.base.id === "everyone" && !p.review && (
+              <p>
+                <b>Offline draft</b> · Changes here stay on this computer. Use
+                Compare to check your work.
+              </p>
+            )}
             {(tab === "Project" ||
               (tab === "Guided" && recoveryState === "offer")) &&
               recovery}
@@ -963,7 +1015,12 @@ function App() {
               <ReviewChange
                 before={p}
                 next={proposal}
-                commit={(x) => commit(x, true)}
+                commit={(x) => {
+                  commit(x, true);
+                  say(
+                    "Change kept in your local draft. Open Compare to verify it.",
+                  );
+                }}
                 cancel={(skip) => {
                   propose(undefined);
                   say("Draft unchanged.");
@@ -973,6 +1030,8 @@ function App() {
                         if (!p.layout?.done.includes(key))
                           decide(x, key, "skip");
                     });
+                  if (skip)
+                    say("Draft unchanged. Check skipped questions in Compare.");
                 }}
               />
             )}
@@ -1235,7 +1294,11 @@ function App() {
                 {!locked && (
                   <button
                     onClick={() => {
-                      if (confirm("Discard all room and permission edits?"))
+                      if (
+                        confirm(
+                          "Discard all draft room and permission edits and reset skipped questions? This does not change Discord.",
+                        )
+                      )
                         edit((x) => {
                           x.draft = structuredClone(x.base);
                           delete x.layout;

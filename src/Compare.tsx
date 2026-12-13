@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import {
   categories,
   get,
@@ -9,9 +9,19 @@ import {
   rooms,
   tasks,
 } from "./layout";
-import { follows, rules, type Server, type Project } from "./model";
+import {
+  follows,
+  rules,
+  type Server,
+  type Project,
+  view,
+  send,
+  history,
+  type Room,
+} from "./model";
 import { driftRows, freshCopy, impact, reconcile } from "./changes";
 import type { Props } from "./Guided";
+import { resolve } from "./permissions";
 import { effects } from "./policy";
 
 function Tree({
@@ -156,6 +166,58 @@ export function LayoutCompare({
     </>
   );
 }
+function TextAccess({ before, next }: { before: Server; next: Server }) {
+  const moved = next.rooms.filter((c) => {
+    const prior = get(before, c.id);
+    return (
+      prior &&
+      c.type === 0 &&
+      (prior.parent_id !== c.parent_id || rules(prior) !== rules(c))
+    );
+  });
+  if (moved.length !== 1) return null;
+  const room = moved[0],
+    old = get(before, room.id)!;
+  function describe(s: Server, c: Room, id: string) {
+    if (!s.roles.some((r) => r.id === id)) return "Role absent";
+    const { value, unknown } = resolve(s, c, [id]);
+    if (unknown.length) return "Uncertain. Check permissions first.";
+    if (!(value & view)) return "Hidden. Cannot post or read old messages.";
+    return (
+      "Can read new messages. " +
+      (value & send ? "Can post." : "Cannot post.") +
+      (value & history
+        ? " Can read old messages."
+        : " Cannot read old messages.")
+    );
+  }
+  const ids = new Set([...before.roles, ...next.roles].map((r) => r.id));
+  return (
+    <section aria-label="Who can read and post">
+      <h3>Who can read and post in #{room.name}?</h3>
+      <p>
+        Each role includes @everyone. Check combined roles and personal
+        exceptions separately. Owners and administrators can see every room.
+      </p>
+      {[...ids].map((id) => {
+        const role =
+          next.roles.find((r) => r.id === id) ??
+          before.roles.find((r) => r.id === id)!;
+        return (
+          <article key={id}>
+            <h4>{role.name}</h4>
+            <p>
+              <b>Before</b> · {describe(before, old, id)}
+            </p>
+            <p>
+              <b>After</b> · {describe(next, room, id)}
+            </p>
+          </article>
+        );
+      })}
+    </section>
+  );
+}
 export function ReviewChange({
   before,
   next,
@@ -168,8 +230,11 @@ export function ReviewChange({
   cancel: (skip: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog.querySelector("h2")?.focus();
+    return () => dialog.close();
   }, []);
   const [agreed, agree] = useState(false),
     [expand, allow] = useState(false);
@@ -187,7 +252,7 @@ export function ReviewChange({
       }}
     >
       <b>DRAFT PREVIEW</b>
-      <h2 id="change-title">
+      <h2 id="change-title" tabIndex={-1}>
         {extra
           ? "Expand the selected area?"
           : result.exposed.length
@@ -224,6 +289,7 @@ export function ReviewChange({
           </button>
         </article>
       )}
+      <TextAccess before={before.draft} next={next.draft} />
       <h3>Proposed changes</h3>
       <p>{[...result.direct.values()].join(" · ")}</p>
       {result.details.map((x) => (

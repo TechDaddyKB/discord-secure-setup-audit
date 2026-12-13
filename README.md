@@ -16,11 +16,15 @@ Run the full suite for the 40-room interrupted migration, encrypted restart, mem
 
 Read the [15 dated recipes](docs/providers.html). Tested covers the named action only. Keep staff help available for partial checks. Run `npm test` to compare the recipes with the app and check fictional ticket access. Test two different ordinary accounts and one assigned helper by direct link before and after closing. Check older misplaced rooms independently. A previous single pass report needs a fresh checklist.
 
+## First-time owner rehearsal
+
+Use a fresh fictional profile. Follow the [layout practice guide](docs/layout.html) for staff rehearsal only. The packaged suite runs tests/first-owner.mjs with an isolated profile, no network, real Electron zoom shortcuts, focus checks, a private history decision, a deferred question and two restarts. It also exercises the gaming template in tests/planner.mjs. Inspect every outstanding contrast result. Human testing is optional. Automated results do not establish whether people understand history exposure, follow focus, hear announcements or recover unaided on their own device. Never use participant data or a real credential in a rehearsal.
+
 ## Internal acceptance
 
 The packaged suite walks all nine sample views with the keyboard, checks visible focus and selected states, and runs axe on those views, Projects, the security preview and emergency recovery. Review every “Manual checks” line, especially contrast. Automated checks cannot confirm that the instructions make sense or that a screen reader announces the right change. Use only a fictional profile for accessibility logs. The permission suite compares detailed and batch calculations for 10,000 fictional members in one room. It does not measure a full server migration.
 
-For a first-time walkthrough, ask someone unfamiliar with Discord permissions to try the sample without coaching. Ask them to show who could see a room after a move, defer it, reopen the project and find help for a newcomer with private messages off. Have them explain when a real change would happen. Record confusing wording and missed focus by operating system, without names or account details. Repeat with keyboard only and with a screen reader. Stop release for a misleading pass, lost recovery, missing approval, unexpected access or exposed secrets.
+For an optional first-time walkthrough, ask someone unfamiliar with Discord permissions to try the sample without coaching. Ask them to show who could see a room after a move, defer it, reopen the project and find help for a newcomer with private messages off. Have them explain when a real change would happen. Record confusing wording and missed focus by operating system, without names or account details. Repeat with keyboard only and with a screen reader. Stop release for a misleading pass, lost recovery, missing approval, unexpected access or exposed secrets.
 
 See the [provider guide](docs/providers.html) for the practice boundaries. Keep live tests outside CI. A successful ticket notice can accompany a skipped category. Confirm the actual location, try direct links from a different ordinary account, close the ticket and repeat. An owner can see private rooms and cannot substitute for a second ordinary member.
 

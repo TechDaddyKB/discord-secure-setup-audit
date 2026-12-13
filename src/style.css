@@ -378,3 +378,67 @@ dialog .row {
   margin: 12px 0;
   padding: 14px;
 }
+
+.quick-help {
+  margin: 0;
+  padding: 8px 12px;
+}
+.quick-help[open] {
+  flex-basis: 100%;
+}
+.view-tabs button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+main,
+header,
+.row > *,
+legend {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+h4 {
+  margin: 0;
+}
+button,
+select,
+textarea,
+input {
+  border-color: #7895bb;
+}
+@media (max-width: 950px), (max-height: 650px) {
+  .view-tabs,
+  .tree,
+  dialog .row {
+    position: static;
+  }
+  html {
+    scroll-padding-top: 8px;
+  }
+  .tree {
+    max-height: none;
+  }
+}
+@media (max-width: 600px) {
+  main,
+  header,
+  section,
+  article,
+  details,
+  dialog,
+  fieldset {
+    padding: 10px;
+  }
+  .view-tabs,
+  .row {
+    gap: 8px;
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  select {
+    width: 100%;
+  }
+  .scope-list,
+  .template-list {
+    grid-template-columns: 1fr;
+  }
+}

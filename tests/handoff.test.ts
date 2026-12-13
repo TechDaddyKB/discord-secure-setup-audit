@@ -1,3 +1,4 @@
+import { access } from "../src/permissions";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -403,4 +404,30 @@ test("A tested Carl-bot menu still requires role hierarchy, room powers and memb
   assert.equal(ready.tested, false);
   bot.position = 1;
   assert.equal(worksheet(s, h, "menu", date).prepared, false);
+});
+
+test("A fictional newcomer without DMs can ask for help before getting a role", () => {
+  const p = generate(
+    "Lantern Club",
+    ["General Community"],
+    "Verified",
+    false,
+    true,
+  );
+  const s = p.base;
+  const help = s.rooms.find((c) => c.name === "ask-for-help")!;
+  const parent = s.rooms.find((c) => c.id === help.parent_id)!;
+  assert.equal(parent.policy, "ordinary");
+  assert.deepEqual(help.permission_overwrites, parent.permission_overwrites);
+  assert.equal(access(s, help, []) & mask(10, 11), mask(10, 11));
+  for (const name of ["old-reports", "staff-chat", "general"])
+    assert.equal(
+      access(
+        s,
+        s.rooms.find((c) => c.name === name)!,
+        [],
+      ) & mask(10),
+      0n,
+    );
+  assert.match(p.messages[3], /#ask-for-help/);
 });

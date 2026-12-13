@@ -128,6 +128,14 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
     <div className="handoff">
       <section>
         <h2>What should keep working after setup?</h2>
+        <h3>Help when direct messages are off</h3>
+        <p>
+          {s.id === "everyone" && s.rooms.some((c) => c.name === "ask-for-help")
+            ? "Check #ask-for-help with a newcomer account. "
+            : "Check that a newcomer can request help before receiving a role. "}
+          Ask only for a simple request in public. Staff can confirm agreement
+          and grant just the entry role. Check private staff rooms stay hidden.
+        </p>
         <p>
           Choose one helper for each job. Start with Discord, then check a bot
           you already have. Only look for a new one if a job is missing. Choose

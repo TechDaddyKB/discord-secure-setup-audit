@@ -251,6 +251,30 @@ else
       },
     });
     win.removeMenu();
+    // The native menu normally supplies these shortcuts.
+    win.webContents.on("before-input-event", (event, input) => {
+      if (
+        input.type !== "keyDown" ||
+        input.alt ||
+        !(process.platform === "darwin" ? input.meta : input.control)
+      )
+        return;
+      const key = input.key;
+      if (!["+", "=", "-", "0"].includes(key)) return;
+      event.preventDefault();
+      const current = win.webContents.getZoomFactor();
+      win.webContents.setZoomFactor(
+        key === "0"
+          ? 1
+          : Math.max(
+              0.8,
+              Math.min(
+                3,
+                Math.round(current * 10 + (key === "-" ? -1 : 1)) / 10,
+              ),
+            ),
+      );
+    });
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.webContents.session.setPermissionRequestHandler((_w, _p, cb) =>

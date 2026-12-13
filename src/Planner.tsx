@@ -360,10 +360,15 @@ export function Planner({
   const [selection, select] = useState<Project["handoff"]>();
   if (draft) draft.handoff = selection ?? serviceChoices(draft);
   const heading = React.useRef<HTMLHeadingElement>(null);
+  const moving = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (moving.current) heading.current?.focus();
+    moving.current = false;
+  }, [step]);
   function move(i: number) {
     if (i < 3) select(undefined);
+    moving.current = true;
     show(i);
-    heading.current?.focus();
   }
   return (
     <section className="planner">

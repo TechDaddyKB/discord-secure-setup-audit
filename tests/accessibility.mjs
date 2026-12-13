@@ -14,15 +14,47 @@ export async function auditScreen(page, name) {
       },
       resultTypes: ["violations", "incomplete"],
     });
+    // A sticky header can cover off-screen text during a whole-page scan.
+    // Recheck each unresolved element in view. Never discard a failure.
+    const contrast = report.incomplete.find(
+      (rule) => rule.id === "color-contrast",
+    );
+    let remaining = 0;
+    if (contrast) {
+      const origin = [scrollX, scrollY];
+      for (const node of contrast.nodes) {
+        const target =
+          node.target.length === 1 &&
+          typeof node.target[0] === "string" &&
+          document.querySelector(node.target[0]);
+        if (!target) {
+          remaining++;
+          continue;
+        }
+        target.scrollIntoView({ block: "center" });
+        await new Promise((done) => requestAnimationFrame(done));
+        const repeat = await window.axe.run(target, {
+          runOnly: ["color-contrast"],
+        });
+        report.violations.push(...repeat.violations);
+        if (!repeat.passes.length || repeat.incomplete.length) remaining++;
+      }
+      scrollTo(...origin);
+    }
     return {
+      contrast: contrast ? [contrast.nodes.length, remaining] : undefined,
       passed: report.passes.length,
       violations: report.violations.map((rule) => [
         rule.id,
         rule.nodes.map((node) => node.target),
       ]),
-      review: report.incomplete.map((rule) => rule.id),
+      review: report.incomplete
+        .filter((rule) => rule !== contrast || remaining)
+        .map((rule) => rule.id),
     };
   });
+  if (result.contrast)
+    console.log(name, "contrast rechecked and unresolved", ...result.contrast);
   assert.ok(result.passed > 0, name + " had no completed checks");
   assert.deepEqual(
     result.violations,

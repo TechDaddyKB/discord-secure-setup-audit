@@ -232,6 +232,7 @@ export function Editor(
                         <label>
                           Move and sync{" "}
                           <select
+                            aria-label={"Move and sync #" + c.name + " in " + (parent?.name ?? "Uncategorized")}
                             value=""
                             onChange={(e) => {
                               const dest = get(s, e.target.value);
