@@ -30,6 +30,9 @@ try {
     name: "Strategy",
     exact: true,
   });
+  await strategy.selectOption("Secure My Existing Layout");
+  await page.getByRole("button", { name: "Skip this question" }).click();
+  await page.getByText(/1 skipped/).waitFor();
   await strategy.selectOption("Custom Scope");
   await page.getByLabel("#announcements", { exact: true }).check();
   await page.getByText("Create News · sync #announcements").waitFor();

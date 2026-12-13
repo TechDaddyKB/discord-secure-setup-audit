@@ -376,3 +376,38 @@ test("Same names with different policies stay distinct and repeated additions re
   );
   assert.notEqual(room(s, "game-chat").parent_id, room(s, "general").parent_id);
 });
+
+test("Phase 11.1 · a failed check and each help choice leave private areas closed", () => {
+  for (const membership of ["Open", "Verified", "Private", "Hybrid"]) {
+    const p = generate("Practice", ["General Community"], membership, false);
+    const before = structuredClone(p.draft);
+    assert.equal(p.fallback, "Manual staff approval");
+    for (const fallback of [
+      "Manual staff approval",
+      "Ticket service",
+      "External contact",
+      "Wait for recovery",
+    ]) {
+      p.fallback = fallback;
+      const saved = project.parse(JSON.parse(JSON.stringify(p)));
+      const s = saved.draft;
+      assert.equal(saved.fallback, fallback);
+      assert.deepEqual(s.rooms, before.rooms);
+      const rights = (name: string, roles: string[] = []) =>
+        access(s, room(s, name), roles) & (view | history | send);
+      assert.equal(rights("rules"), view | history);
+      assert.equal(rights("staff-chat", ["Member"]), 0n);
+      assert.equal(
+        rights("general"),
+        membership === "Open" ? view | history | send : 0n,
+      );
+      assert.equal(rights("general", ["Member"]), view | history | send);
+      if (membership === "Hybrid")
+        assert.equal(rights("lobby"), view | history | send);
+      if (membership === "Private")
+        assert.equal(rights("how-to-join"), view | history);
+      if (membership === "Verified" || membership === "Hybrid")
+        assert.equal(rights("verify"), view | history);
+    }
+  }
+});

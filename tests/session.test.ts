@@ -521,3 +521,21 @@ test("A verified repair sends only the selected role overwrite and accepts Disco
     ],
   ]);
 });
+
+test("migration writes surface Discord rate limits without automatic replay", async (t) => {
+  let attempts = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    attempts++;
+    return Response.json({ retry_after: 0.001 }, { status: 429 });
+  });
+  await assert.rejects(
+    client("fictional".repeat(4))(
+      "/channels/" + guild,
+      "PATCH",
+      { name: "practice" },
+      "Migration test",
+    ),
+    /Discord returned 429/,
+  );
+  assert.equal(attempts, 1);
+});

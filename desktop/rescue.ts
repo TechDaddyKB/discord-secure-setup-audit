@@ -428,10 +428,14 @@ export function reverse(
           skip("Original category or sync is unsafe.");
           continue;
         }
-        inverse = step("Undo " + op.title, "Undo", {
-          rooms: prior,
-          beforeRooms: [structuredClone(c)],
-        });
+        inverse = step(
+          "Restore #" + prior[0].name + " → " + parent.name,
+          "Undo",
+          {
+            rooms: prior,
+            beforeRooms: [structuredClone(c)],
+          },
+        );
       }
     }
     run.steps.push(inverse);
@@ -441,6 +445,6 @@ export function reverse(
   run.warnings.push(
     "Undo can restore earlier risks. It cannot erase anything already read or recreate deleted content.",
   );
-  validate(run, live);
+  validate(run, live, old);
   return run;
 }
