@@ -1,6 +1,6 @@
 import { choices, path, roleLabel, rows, source } from "./handoff";
 import type { Project } from "./model";
-import { jobs, keys, reviewed, stale } from "./services";
+import { identity, jobs, keys, reviewed, stale } from "./services";
 const escape = (x: string) =>
   x
     .replaceAll("&", "&amp;")
@@ -83,7 +83,7 @@ export function book(p: Project, shared: boolean) {
             escape(
               provider.name +
                 " · " +
-                (provider.id ?? "Unconfirmed identity") +
+                identity(provider) +
                 " · " +
                 provider.cost +
                 " " +

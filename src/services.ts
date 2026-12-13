@@ -70,14 +70,25 @@ type Provider = {
   site: string;
   cost: string;
   review: string;
+  // Discord role tags identify the bot user. Older apps can have a different OAuth ID.
   id?: string;
+  applicationId?: string;
   steps?: string;
   policy?: string;
 };
+export function identity(c: Provider) {
+  return (
+    (c.id ? "Bot user ID " + c.id : "Bot identity unconfirmed") +
+    (c.applicationId
+      ? " · Invitation application ID " + c.applicationId
+      : " · Verify the invitation separately")
+  );
+}
 export const catalog: Provider[] = [
   {
     name: "Dyno",
     id: "155149108183695360",
+    applicationId: "161660517914509312",
     job: "welcome",
     site: "https://docs.dyno.gg/modules/welcome",
     policy: "https://dyno.gg/privacy",
@@ -85,7 +96,7 @@ export const catalog: Provider[] = [
     review:
       "Join events and names. View Channel, Send Messages and Embed Links in the welcome area. No role grants.",
     steps:
-      "From dyno.gg choose your server → Modules → Welcome → Settings. Choose Message. Turn off DM delivery. Set Welcome Channel to the room below, enter your text and save. Turn off competing welcomes.",
+      "At dyno.gg choose the server → Modules → Welcome. Select Message and turn off DM delivery. Set Welcome Channel to the mapped room, enter your text and choose Update. Enable the module, then reload to check. Turn off competing welcomes. Test with a regular account because Dyno ignores bot joins.",
   },
   {
     name: "Captcha.bot",

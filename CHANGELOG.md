@@ -8,9 +8,11 @@ Wait for secure storage detection before displaying password controls. List olde
 
 ## Phase 9 bot guides
 
+- Separate Discord bot user IDs from invitation application IDs. Update the Dyno steps from a practice installation and explain how to check other writable rooms.
+- Preserve the reserved everyone bit observed in practice. Limit the compatibility adjustment to read-only greeting estimates. Keep unknown permissions and membership grants under review.
 - Choose ongoing jobs, cost and accessibility preferences. Check Discord tools first, then installed services and research for unmet needs. Review 15 candidates without installing anything.
 - Follow exact room and role IDs through verified creation and renames. Check access and hierarchy, record owner setup separately and test as an ordinary member after the helper leaves.
-- Save an offline private book or a separate checklist without server details. Refresh evidence after a new scan. No provider has passed live testing.
+- Save an offline private book or a separate checklist without server details. Refresh evidence after a new scan. A regular account still needs to verify delivery after the setup helper leaves.
 
 ## Phase 8 Discord protections
 
