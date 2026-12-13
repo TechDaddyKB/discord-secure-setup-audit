@@ -32,7 +32,42 @@ export const moderationRule = z.object({
   unsupported: z.boolean().optional(),
 });
 export type AutoRule = z.infer<typeof moderationRule>;
+const snowflake = z.string().regex(/^\d{16,21}$/);
 export const protection = z.object({
+  inspection: z
+    .object({
+      observed: z.iso.datetime(),
+      channels: z.array(
+        z.object({
+          id,
+          position: z.number().int().optional(),
+          age: z.boolean().optional(),
+        }),
+      ),
+      integrations: z
+        .array(
+          z.object({
+            id: snowflake,
+            type: z.string().regex(/^[a-z0-9_-]{1,40}$/),
+            enabled: z.boolean().optional(),
+            bot: snowflake.optional(),
+            application: snowflake.optional(),
+            role: snowflake.optional(),
+          }),
+        )
+        .optional(),
+      webhooks: z
+        .array(
+          z.object({
+            id: snowflake,
+            channel: snowflake,
+            type: z.number().int(),
+            application: snowflake.optional(),
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
   features: z.array(z.string()).optional(),
   verification: z.number().int().min(0).max(4).optional(),
   media: z.number().int().min(0).max(2).optional(),

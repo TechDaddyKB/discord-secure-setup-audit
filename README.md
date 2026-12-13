@@ -4,6 +4,8 @@ A Tech Daddy Digital desktop app for people who want to know who can see each ro
 
 **Coming Soon · Internal development build.** There is no signed release. Start with fictional data. **Migration visits can change a real server.** Use a disposable practice server only. Message publishing requires a saved owner project, a migration visit and separate approval for each post. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. A designated practice server has exercised a deep scan, private test-room creation, an owner-approved custom mention rule update, verified rule restoration and bot departure through the main-process services. The packaged walkthrough uses fictional responses. Broader live testing remains open.
 
+Check Only can start a separate offline draft from the saved baseline. Use Protections for findings and Compare for estimated category audiences. See the [visit guide](docs/visit.html).
+
 ## Controlled migration and recovery
 
 See the [migration walkthrough](docs/migration.html). In a disposable server, write down who should see, post and read history before opening the plan. Move one harmless synced room first. Check its sibling and a private room by direct link as an ordinary member. Reopen the journal, compare the remaining changes and approve the next segment separately. For a history test, use only fictional markers. Compare the empty-room alternative with an explicitly approved history change, then restore selected moves and verify both accounts again.

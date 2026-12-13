@@ -7,7 +7,7 @@ import {
   type Server,
   type Room,
 } from "./model";
-import { gaps, resolve } from "./permissions";
+import { gaps, resolve, supportedRoom } from "./permissions";
 import { drift } from "./policy";
 import { profile, uncertain } from "./roles";
 
@@ -180,6 +180,8 @@ export function operations(p: Project, lib: Library, live?: Server) {
     )
       continue;
     const row = add("room:" + c.id, c.name, 0n);
+    if (!supportedRoom(c) || (old && !supportedRoom(old)))
+      row.blocked.push("Review this special entry in Discord.");
     const parent = follows(s, c);
     if (c.type !== 4) {
       if (!parent || parent.policy !== "ordinary" || rules(c) !== rules(parent))

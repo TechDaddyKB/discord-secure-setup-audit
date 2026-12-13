@@ -316,6 +316,23 @@ try {
     0,
   );
   assert.ok(existsSync(full));
+  await page.getByRole("button", { name: "Guided", exact: true }).click();
+  await page.getByText("Create separate offline draft").click();
+  await page.getByText(/Separate offline draft/).waitFor();
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await page.getByText("Compare category history access").click();
+  await page.getByText("Proposed access", { exact: true }).waitFor();
+  await auditScreen(page, "Category access comparison");
+  await page.getByText(/Saved locally/).waitFor();
+  assert.equal(
+    readdirSync(restored).filter((n) => n.endsWith(".vault")).length,
+    2,
+  );
+  await page
+    .getByRole("button", { name: "Visual editor", exact: true })
+    .click();
+  await page.getByText("Add categories and roles").waitFor();
+  console.log("Separate offline draft preserved the Check Only project.");
   await stop();
   console.log(
     "Packaged full recovery import, original expiration and deletion passed.",

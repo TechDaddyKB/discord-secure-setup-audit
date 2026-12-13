@@ -43,6 +43,10 @@ export async function inventory(
   g: any,
   ob: any,
   known: boolean,
+  inspection?: {
+    botId: string;
+    rooms: { id: string; position?: number; nsfw?: boolean }[];
+  },
 ): Promise<Native> {
   const prefix = "/guilds/" + g.id;
   const result = protection.parse({
@@ -65,6 +69,42 @@ export async function inventory(
       ? createHash("sha256").update(JSON.stringify(ob.prompts)).digest("hex")
       : undefined,
   });
+  if (inspection) {
+    result.inspection = {
+      observed: new Date().toISOString(),
+      channels: inspection.rooms.map((c) => ({
+        id: c.id,
+        position: Number.isInteger(c.position) ? c.position : undefined,
+        age: typeof c.nsfw === "boolean" ? c.nsfw : undefined,
+      })),
+    };
+    try {
+      const items = await api(prefix + "/integrations");
+      // Discord can truncate this endpoint at 50. Never claim an incomplete list is complete.
+      if (Array.isArray(items) && items.length < 50) {
+        result.inspection.integrations = protection.shape.inspection
+          .unwrap()
+          .shape.integrations.parse(
+            items
+              .filter(
+                (x) =>
+                  x.application?.id !== inspection.botId &&
+                  x.application?.bot?.id !== inspection.botId,
+              )
+              .map((x) => ({
+                id: x.id,
+                type: x.type,
+                enabled: x.enabled,
+                bot: x.application?.bot?.id,
+                application: x.application?.id,
+                role: x.role_id ?? undefined,
+              })),
+          );
+      }
+    } catch {
+      /* Report unknown rather than no integrations. */
+    }
+  }
   try {
     const rows = await api(prefix + "/auto-moderation/rules");
     const rules: AutoRule[] = rows.map((r: any) => parseRule(r, g.id));
@@ -73,7 +113,7 @@ export async function inventory(
   } catch {
     /* Unknown is different from no rules. */
   }
-  // Keep only counts and room IDs. Never retain invitation codes, URLs, tokens or creators.
+  // Keep only counts and selected metadata. Never retain invitation codes, URLs, tokens or creators.
   try {
     const rows = await api(prefix + "/invites");
     if (
@@ -99,8 +139,20 @@ export async function inventory(
       hooks.every(
         (x) => x.guild_id === g.id && typeof x.channel_id === "string",
       )
-    )
+    ) {
       result.hooks = hooks.map((x) => x.channel_id).sort();
+      if (result.inspection)
+        result.inspection.webhooks = protection.shape.inspection
+          .unwrap()
+          .shape.webhooks.parse(
+            hooks.map((x) => ({
+              id: x.id,
+              type: x.type,
+              channel: x.channel_id,
+              application: x.application_id ?? undefined,
+            })),
+          );
+    }
   } catch {}
   return protection.parse(result);
 }

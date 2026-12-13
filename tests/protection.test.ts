@@ -1,3 +1,4 @@
+import { baseline } from "../src/scanSummary";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { inventory, parseRule } from "../desktop/inventory";
@@ -531,4 +532,96 @@ test("Onboarding never auto-enables an answer that could hand out staff or priva
   s.native!.answerRoles = [];
   s.native!.answerRooms = [alerts];
   assert.throws(() => fixes(s, prefs, "Balanced"), /private rooms/);
+});
+test("Check Only keeps age flags, positions and service identities private and excludes the helper", async () => {
+  const { s, p } = fixture();
+  const scan = {
+    botId: id(60),
+    rooms: [{ id: alerts, nsfw: false, position: 3 }],
+  };
+  const n = await inventory(
+    async (path) =>
+      path.endsWith("/integrations")
+        ? [
+            { id: id(70), type: "discord", application: { id: id(60) } },
+            {
+              id: id(71),
+              type: "twitch",
+              enabled: true,
+              role_id: regular,
+              user: { username: "private-name" },
+              account: { name: "private-account" },
+            },
+          ]
+        : path.endsWith("/webhooks")
+          ? [
+              {
+                id: id(72),
+                type: 1,
+                guild_id: guild,
+                channel_id: alerts,
+                token: "private-hook",
+              },
+            ]
+          : [],
+    { id: guild, features: [] },
+    {},
+    true,
+    scan,
+  );
+  assert.deepEqual(n.inspection?.channels, [
+    { id: alerts, age: false, position: 3 },
+  ]);
+  assert.equal(n.inspection?.integrations?.length, 1);
+  assert.equal(n.inspection?.integrations?.[0].role, regular);
+  assert.equal(n.inspection?.webhooks?.[0].channel, alerts);
+  assert.doesNotMatch(JSON.stringify(n), /private-/);
+  p.base.native = p.draft.native = n;
+  assert.doesNotMatch(
+    JSON.stringify(prepare(p, privacy(), lib).packet),
+    /inspection|private-/,
+  );
+  s.native = n;
+  assert.equal(baseline(s).categories[0].off, 1);
+  const unavailable = await inventory(
+    async () => {
+      throw Error("unavailable");
+    },
+    { id: guild, features: [] },
+    {},
+    true,
+    scan,
+  );
+  assert.equal(unavailable.inspection?.integrations, undefined);
+  assert.equal(unavailable.inspection?.webhooks, undefined);
+  const { observe } = await import("../src/protection");
+  p.mode = "Check Only";
+  const initial = structuredClone(p.base);
+  observe(p, { ...s, native: unavailable, security: ["different"] });
+  assert.deepEqual(p.base, initial);
+  assert.deepEqual(p.base.native?.inspection, n.inspection);
+});
+test("Check Only separately models a visitor, gained history, posting and unrecognized rooms", () => {
+  const { s } = fixture();
+  s.rooms[0].permission_overwrites = [];
+  s.rooms.push({
+    ...s.rooms[1],
+    type: 20,
+    id: id(73),
+    parent_id: null,
+    name: "unrecognized",
+  });
+  const a = baseline(s);
+  assert.deepEqual(a.unknown, ["@everyone"]);
+  assert.equal(a.unsupported.length, 1);
+  assert.equal(a.categories[0].missing, 1);
+  assert.equal(a.sync.length, 1);
+  assert.match(
+    a.sync[0].detail,
+    /1 more people could read history, 1 more could post.*visitor/,
+  );
+  assert.deepEqual(a.entry, []);
+  delete s.members;
+  assert.match(baseline(s).sync[0].detail, /unknown/);
+  assert.equal(baseline(s).adminBots, undefined);
 });

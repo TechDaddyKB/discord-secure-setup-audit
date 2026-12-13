@@ -21,7 +21,8 @@ import {
 } from "./model";
 import { driftRows, freshCopy, impact, reconcile } from "./changes";
 import type { Props } from "./Guided";
-import { resolve } from "./permissions";
+import { AccessPreview } from "./Baseline";
+import { resolve, unfamiliarRole } from "./permissions";
 import { effects } from "./policy";
 
 function Tree({
@@ -87,6 +88,9 @@ export function LayoutCompare({
   const conflicts = live ? driftRows(p, live) : [];
   return (
     <>
+      {!p.review && p.mode === "Review" && (
+        <AccessPreview before={p.base} after={p.draft} />
+      )}
       <div className="grid">
         <Tree title="Original layout" s={p.base} other={p.draft} />
         <Tree title="Proposed layout" s={p.draft} other={p.base} />
@@ -181,14 +185,24 @@ function TextAccess({ before, next }: { before: Server; next: Server }) {
   function describe(s: Server, c: Room, id: string) {
     if (!s.roles.some((r) => r.id === id)) return "Role absent";
     const { value, unknown } = resolve(s, c, [id]);
-    if (unknown.length) return "Uncertain. Check permissions first.";
-    if (!(value & view)) return "Hidden. Cannot post or read old messages.";
+    const estimate =
+      unknown.length === 1 &&
+      unknown[0] === "Unfamiliar role permission" &&
+      !unfamiliarRole(s);
+    if (unknown.length && !estimate)
+      return "Uncertain. Check permissions first.";
+    const prefix = estimate
+      ? "Estimate only. Check the unfamiliar @everyone setting in Discord. "
+      : "";
+    if (!(value & view))
+      return prefix + "Hidden. Cannot post or read old messages.";
     return (
-      "Can read new messages. " +
-      (value & send ? "Can post." : "Cannot post.") +
-      (value & history
-        ? " Can read old messages."
-        : " Cannot read old messages.")
+      prefix +
+      ("Can read new messages. " +
+        (value & send ? "Can post." : "Cannot post.") +
+        (value & history
+          ? " Can read old messages."
+          : " Cannot read old messages."))
     );
   }
   const ids = new Set([...before.roles, ...next.roles].map((r) => r.id));

@@ -20,6 +20,7 @@ import {
   get,
   place,
   planRoom,
+  movable,
   posting,
   preferences,
   recommend,
@@ -229,4 +230,27 @@ test("Recommendations follow current layout evidence and protected entry rooms s
       reason: "Test",
     }),
   );
+});
+
+test("Keep special entries out of moves and hold edits for manual review", () => {
+  const p = scoped(),
+    c = find(p, "announcements");
+  c.type = 20;
+  assert.equal(movable(p.draft, c), false);
+  assert.match(planRoom(p.draft, c).blocked!, /special entry/);
+  c.name = "changed";
+  assert.ok(
+    operations(p, lib).some((op) =>
+      op.blocked.some((v) => v.includes("special entry")),
+    ),
+  );
+});
+test("Plan a move with only the preserved everyone flag, never other unknown bits", () => {
+  const p = scoped(),
+    c = find(p, "announcements"),
+    r = p.draft.roles.find((r) => r.id === p.draft.id)!;
+  r.permissions = String(BigInt(r.permissions) | (1n << 47n));
+  assert.equal(planRoom(p.draft, c).blocked, undefined);
+  r.permissions = String(BigInt(r.permissions) | (1n << 60n));
+  assert.match(planRoom(p.draft, c).blocked!, /unfamiliar/);
 });
