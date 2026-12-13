@@ -1,3 +1,5 @@
+import { JobChoices } from "./Bots";
+import { choices as serviceChoices } from "./handoff";
 import React, { useState } from "react";
 import { Picker, toggle } from "./controls";
 import {
@@ -355,8 +357,11 @@ export function Planner({
     step === 3 && !plan.unresolved && name.trim()
       ? buildDraft(name, d)
       : undefined;
+  const [selection, select] = useState<Project["handoff"]>();
+  if (draft) draft.handoff = selection ?? serviceChoices(draft);
   const heading = React.useRef<HTMLHeadingElement>(null);
   function move(i: number) {
+    if (i < 3) select(undefined);
     show(i);
     heading.current?.focus();
   }
@@ -397,6 +402,24 @@ export function Planner({
         <>
           <Decision {...form} />
           <Summary d={d} />
+          {draft?.handoff && (
+            <details>
+              <summary>What should keep working after setup?</summary>
+              <p>
+                Choose the jobs now. Use Bot guides in your draft for exact
+                rooms and providers. Going back resets these suggestions.
+              </p>
+              <JobChoices
+                h={draft.handoff}
+                s={draft.draft}
+                update={(fn) => {
+                  const next = structuredClone(draft.handoff!);
+                  fn(next);
+                  select(next);
+                }}
+              />
+            </details>
+          )}
           {draft?.draft.onboarding && (
             <p>{onboardingStatus(draft.draft).message}</p>
           )}

@@ -434,7 +434,12 @@ export class Visit {
       id: g.id,
       name: g.name,
       // This role is recreated with a different ID on every visit.
-      roles: g.roles.filter((r: Role) => r.id !== temporaryRole),
+      roles: g.roles
+        .filter((r: Role) => r.id !== temporaryRole)
+        .map((r: Role) => ({
+          ...r,
+          botId: r.managed ? r.tags?.bot_id : undefined,
+        })),
       rooms,
       threads,
       onboarding: !!ob.enabled,

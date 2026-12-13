@@ -6,6 +6,12 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 9 bot guides
+
+- Choose ongoing jobs, cost and accessibility preferences. Check Discord tools first, then installed services and research for unmet needs. Review 15 candidates without installing anything.
+- Follow exact room and role IDs through verified creation and renames. Check access and hierarchy, record owner setup separately and test as an ordinary member after the helper leaves.
+- Save an offline private book or a separate checklist without server details. Refresh evidence after a new scan. No provider has passed live testing.
+
 ## Phase 8 Discord protections
 
 - Review server safety settings, invitations, webhooks, bots and AutoMod. Follow illustrated instructions and distinguish live results from manual confirmations and unknowns.

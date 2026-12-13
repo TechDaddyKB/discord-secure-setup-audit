@@ -1,3 +1,5 @@
+import { choices as serviceChoices } from "./handoff";
+import { Bots } from "./Bots";
 import { observe } from "./protection";
 import { Protections } from "./Protections";
 import { Migrate } from "./Migrate";
@@ -209,9 +211,10 @@ function App() {
   const lib = library.current;
   function start(x: Project, uid = crypto.randomUUID() as string) {
     if (!x.review && !x.backups && !x.history) {
-      checkpoint(x, x.base);
+      checkpoint(x, x.base, x.base.id !== "everyone");
       log(x, "Started project");
     }
+    if (!x.review) x.handoff ??= serviceChoices(x);
     if (!x.reports?.length)
       x.reports = [report(x, x.draft, lib, "Initial audit")];
     rememberOriginal(undefined);
@@ -361,7 +364,7 @@ function App() {
                   snapshotSet(server);
                   edit((x) => {
                     observe(x, server);
-                    checkpoint(x, server);
+                    checkpoint(x, server, true);
                     log(x, "Saved configuration after visit");
                     (x.reports ??= []).push(
                       report(x, server, lib, "Server scan"),
@@ -977,7 +980,7 @@ function App() {
                 "Visual editor",
                 "Compare",
                 "Security audit",
-                ...(!p.review ? ["Protections"] : []),
+                ...(!p.review ? ["Protections", "Bot guides"] : []),
                 "Membership",
                 "Messages",
                 ...(p.mode === "Review" &&
@@ -1071,6 +1074,24 @@ function App() {
                 </section>
               </>
             )}
+            {tab === "Bot guides" && !p.review && (
+              <Bots
+                p={p}
+                edit={edit}
+                busy={busy}
+                connected={connected || !!interrupted}
+                go={go}
+                copy={(id) =>
+                  run(async () => {
+                    await api.call("copy", id);
+                    say("Copied ID.");
+                  })
+                }
+                save={(shared) =>
+                  run(async () => say(await api.call("book", p, shared)))
+                }
+              />
+            )}
             {tab === "Protections" && !p.review && (
               <Protections
                 p={p}
@@ -1094,7 +1115,7 @@ function App() {
                     showLabels(labels ?? {});
                     edit((x) => {
                       observe(x, server);
-                      checkpoint(x, server);
+                      checkpoint(x, server, true);
                       log(x, "Checked security settings");
                     });
                     say(
@@ -1219,6 +1240,11 @@ function App() {
             {tab === "Membership" && (
               <section>
                 <h2>How members get access</h2>
+                {!p.review && (
+                  <button onClick={() => go("Bot guides")}>
+                    Choose ongoing services
+                  </button>
+                )}
                 <p>
                   Rules Screening limits participation. It does not grant
                   Member. Start with Discord’s own tools, then check your

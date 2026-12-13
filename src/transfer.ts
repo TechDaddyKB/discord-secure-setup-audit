@@ -25,10 +25,19 @@ export function settings(s: Server): Server {
     coverage: "Configuration only · run a deep scan to check members",
   });
 }
-export function checkpoint(p: Project, s: Server) {
+function clearTests(p: Project) {
+  for (const item of Object.values(p.handoff?.tasks ?? {})) {
+    delete item.confirmed;
+    delete item.configured;
+    delete item.tested;
+  }
+}
+export function checkpoint(p: Project, s: Server, observed = false) {
+  if (observed) clearTests(p);
   (p.backups ??= []).push({
     date: new Date().toISOString(),
     settings: settings(s),
+    observed,
   });
 }
 export function log(p: Project, event: string) {
@@ -41,8 +50,10 @@ export function portable(p: Project, members = false, backups = false) {
     x.base = settings(x.base);
     x.draft = settings(x.draft);
   }
-  if (!backups) delete x.backups;
-  else for (const b of x.backups ?? []) b.settings = settings(b.settings);
+  if (!backups) {
+    delete x.backups;
+    clearTests(x);
+  } else for (const b of x.backups ?? []) b.settings = settings(b.settings);
   // Stored invitations are already sanitized, but can carry optional aggregate counts.
   delete x.decisions;
   return x;
@@ -145,7 +156,7 @@ export function reviewFile(p: Project, kind: "plan" | "return") {
     threads: undefined,
     members: undefined,
     security: [],
-    roles: s.roles.map((r) => ({ ...r, sources: undefined })),
+    roles: s.roles.map((r) => ({ ...r, sources: undefined, botId: undefined })),
     rooms: s.rooms.map((c) => ({
       ...c,
       permission_overwrites: c.permission_overwrites.filter((x) => !x.type),
@@ -201,6 +212,7 @@ export function track(before: Project, after: Project) {
     "fallback",
     "notes",
     "retention",
+    "handoff",
   ] as const) {
     if (changed(before[field], after[field])) events.push("Updated " + field);
   }

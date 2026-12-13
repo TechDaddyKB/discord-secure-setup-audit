@@ -1,3 +1,4 @@
+import { book } from "../src/book";
 import { Journal } from "./rescue";
 import { Records, lifetime, type Undo } from "./records";
 import { portable, reviewFile } from "../src/transfer";
@@ -37,6 +38,7 @@ export function atomic(path: string, body: string) {
 }
 const slot = z.string().uuid();
 const actions = [
+  "book",
   "records",
   "projects",
   "save",
@@ -125,6 +127,24 @@ export class Projects {
   private async dispatch(win: BrowserWindow, action: string, args: unknown[]) {
     const [a, b, c, d] = args;
     const ring = await this.ring;
+    if (action === "book") {
+      const shared = z.boolean().parse(b),
+        body = book(project.parse(a), shared);
+      const choice = await dialog.showSaveDialog(win, {
+        title: shared
+          ? "Save shareable test checklist"
+          : "Private unencrypted setup book · keep this file safe",
+        defaultPath: shared ? "member-checklist.html" : "private-setup.html",
+        filters: [{ name: "Offline web page", extensions: ["html"] }],
+      });
+      if (choice.canceled || !choice.filePath) return "Canceled.";
+      if (choice.filePath.startsWith(this.folder))
+        throw Error("Choose a location outside the project folder.");
+      if (!choice.filePath.toLowerCase().endsWith(".html"))
+        throw Error("Choose an HTML file.");
+      atomic(choice.filePath, body);
+      return "Saved. Open the HTML file in your browser to print.";
+    }
     if (action === "projects")
       return readdirSync(this.folder)
         .filter(

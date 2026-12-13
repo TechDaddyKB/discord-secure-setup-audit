@@ -329,6 +329,57 @@ try {
   await localPassword(page, password);
   await (await import("./visits.mjs")).protections(app, page);
   await stop();
+  page = await launch(join(root, "bots"));
+  await localPassword(page, password);
+  {
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    await button("Explore a sample audit").click();
+    await page.getByText(/Saved locally/).waitFor();
+    await button("Skip for now").click();
+    await button("Bot guides").click();
+    await page.getByText(/Budget, websites and access/).click();
+    await page.getByLabel("Allow an external verification website").check();
+    const panel = page.locator(".handoff");
+    await panel
+      .getByText(/Discord AutoMod/)
+      .first()
+      .waitFor();
+    const welcome = page.getByLabel("Room for Send a custom greeting");
+    assert.match(
+      await welcome.locator("option:checked").innerText(),
+      /#welcome/,
+    );
+    await page
+      .getByLabel("How to handle Send a custom greeting")
+      .selectOption("Manual");
+    await panel.getByText(/Compare 15 candidates/).click();
+    assert.equal(await panel.locator("article").count(), 15);
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    for (const [title, name] of [
+      ["Save private setup book", "owner"],
+      ["Save shareable checklist", "share"],
+    ]) {
+      const path = join(root, name + ".html");
+      await saveTo(path);
+      await button(title).click();
+      await page.getByText(/Open the HTML file/).waitFor();
+      const text = readFileSync(path, "utf8");
+      assert.match(text, /Stop spam/);
+      if (name === "owner") assert.match(text, /Lantern Club/);
+      else assert.doesNotMatch(text, /Lantern Club|#welcome|Dyno|Captcha.bot/);
+    }
+    await page.getByText(/Saved locally/).waitFor();
+    console.log("Private guide and separate checklist passed");
+  }
+  await stop();
+  page = await launch(join(root, "bot-visit"));
+  await localPassword(page, password);
+  await (await import("./visits.mjs")).botGuide(app, page);
+  await stop();
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });
