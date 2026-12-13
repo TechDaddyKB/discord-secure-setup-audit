@@ -101,10 +101,11 @@ export const catalog: Provider[] = [
   },
   {
     name: "Carl-bot",
+    policy: "https://botlabs.gg/privacy-policy/",
     job: "menu",
     id: "235148962103951360",
     site: "https://carl.gg/",
-    cost: "Check menu limits.",
+    cost: "Check free menu limits against Premium.",
     review:
       "Manage Roles and menu access expose role choices. Prefer Onboarding.",
   },
@@ -114,27 +115,30 @@ export const catalog: Provider[] = [
     site: "https://mee6.xyz/",
     cost: "Premium options. Check greeting limits.",
     review:
-      "Join details and posting access. Turn off leveling and moderation overlap.",
+      "Welcome can request mass mentions and file uploads. Decline extra powers. Review stored join data.",
   },
   {
     name: "ProBot",
+    policy: "https://probot.io/privacy-policy",
     id: "282859044593598464",
     job: "welcome",
     site: "https://probot.io/",
     cost: "Premium options. Check text limits.",
     review:
-      "Join events and posting. Avoid image profiles and duplicate greetings.",
+      "View Channel, Send Messages and Embed Links. Review join events. Avoid image profiles and duplicate greetings.",
   },
   {
     name: "Double Counter",
+    policy: "https://docs.doublecounter.gg/double-counter-en/legal",
     job: "gate",
     site: "https://doublecounter.gg/",
     cost: "Free detection. Check paid actions.",
     review:
-      "Account matching and network signals may affect shared households. Review appeals and role grants. Decline automatic bans.",
+      "Discord ID and IP address checks may affect shared households. Review appeals and role grants. Decline automatic bans.",
   },
   {
     name: "Wick",
+    policy: "https://wickbot.com/legal/privacy",
     job: "gate",
     site: "https://wickbot.com/",
     cost: "Confirm verification tier.",
@@ -151,22 +155,25 @@ export const catalog: Provider[] = [
   },
   {
     name: "Iris",
+    policy: "https://irisbot.site/privacy",
     job: "trap",
     site: "https://irisbot.site/docs/honeypot",
-    cost: "Check log-only availability.",
+    cost: "Invite-only beta. Confirm terms.",
     review:
       "Review stored message logs. Default action can remove people. Require Log only and deletion off.",
   },
   {
     name: "Garita",
+    policy: "https://garitabot.com/en/privacy",
     job: "trap",
     site: "https://garitabot.com/en/support",
     cost: "Security described as free.",
     review:
-      "Review retained incident data, appeals and sanctions. Skip unless a private alert without punishment is possible.",
+      "Skip for alert-only use. The documented honeypot asks for Ban Members. Review incident retention and appeals.",
   },
   {
     name: "YAGPDB",
+    policy: "https://botlabs.gg/privacy-policy/",
     job: "menu",
     site: "https://yagpdb.xyz/",
     cost: "Review premium limits.",
@@ -175,35 +182,39 @@ export const catalog: Provider[] = [
   },
   {
     name: "Sapphire",
+    policy: "https://sapph.xyz/privacy",
     job: "menu",
     site: "https://sapph.xyz/",
-    cost: "Confirm current terms.",
+    cost: "Marketed as free. Recheck terms.",
     review:
       "Check menu support and Manage Roles. Review seven-day message metadata collection. Avoid competing automations.",
   },
   {
     name: "Statbot",
+    policy: "https://docs.statbot.net/docs/faq/general/delete-data/",
     job: "stats",
     site: "https://statbot.net/",
-    cost: "Verify history limits.",
+    cost: "Free view covers 30 days. Older history costs extra.",
     review:
-      "Activity and voice metadata. Restrict visibility and avoid private room tracking.",
+      "Viewing limits do not delete old activity data. Request removal. Skip role and channel management for basic stats.",
   },
   {
     name: "ServerStats",
+    policy: "https://serverstats.bot/privacy-statement",
     job: "stats",
     site: "https://serverstats.bot/",
     cost: "Premium extras.",
     review:
-      "Counter names can expose small groups. Review Manage Channels and isolate counters.",
+      "Channel IDs and counters can expose small groups. Review Manage Channels and isolate counters.",
   },
   {
     name: "Disboard",
+    policy: "https://disboard.org/site/tos",
     job: "listing",
     site: "https://disboard.org/",
-    cost: "Check listing terms.",
+    cost: "Free and Pro terms differ.",
     review:
-      "Invites and descriptions become public. Skip for a private server.",
+      "Review invite creation and join tracking. Skip public listings for private servers.",
   },
 ];
 const id = z.string().regex(/^[\w-]{1,40}$/);

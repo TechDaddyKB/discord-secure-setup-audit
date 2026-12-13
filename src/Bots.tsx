@@ -422,6 +422,11 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                 {c.id ? "Check application " + c.id : "Identity unconfirmed"} ·{" "}
                 {!stale() && c.site}
               </p>
+              <p>
+                {!stale() && c.policy
+                  ? "Data terms · " + c.policy
+                  : "Confirm privacy and deletion terms with the provider."}
+              </p>
             </article>
           ))}
         </details>
