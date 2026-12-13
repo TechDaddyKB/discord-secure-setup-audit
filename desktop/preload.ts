@@ -3,6 +3,7 @@ if (!process.sandboxed || !process.contextIsolated)
   throw Error("Unsafe renderer configuration");
 const allowed = new Set([
   "activity",
+  "guide",
   "copy",
   "status",
   "projects",
@@ -18,13 +19,15 @@ const allowed = new Set([
   "leave",
   "connect",
   "scan",
+  "check",
+  "review",
 ]);
 contextBridge.exposeInMainWorld("desktop", {
   call: (action: string, ...args: unknown[]) => {
     if (!allowed.has(action)) throw Error("Unsupported action");
     return ipcRenderer.invoke("task", action, ...args);
   },
-  notice: (fn: (message: string) => void) => {
+  notice: (fn: (message: { message: string; ended: boolean }) => void) => {
     ipcRenderer.on("notice", (_, message) => fn(message));
   },
 });

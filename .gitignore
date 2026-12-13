@@ -3,3 +3,4 @@ dist/
 out/
 *.vault
 *.log
+*.env

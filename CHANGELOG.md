@@ -14,3 +14,11 @@ Wait for secure storage detection before displaying password controls. List olde
 - Open existing drafts without rewriting their contents. Calculate comparison results in the main process through an allowlisted bridge.
 
 - Require a fresh native confirmation before contacting Discord. Exercise cancel, print preview and skip paths offline in the packaged test.
+
+## Phase 2 temporary bot visits
+
+- Confirm the application and server owner, name competing memberships and check the managed Administrator role. Show roles outside the bot’s reach and offer Check Again.
+- Verify the owner’s reaction to a matching private message. Require fresh verification of sensitive review proposals. Preserve Check Only and keep server edits disabled.
+- Restore one-visit timer choices on disconnect, support remembered settings and warn 30 seconds before idle cleanup. Keep encrypted drafts available offline and flag interrupted visits.
+- Handle Discord rate limits and empty departure requests. Verify removal, show manual recovery instructions and compare saved plans on a new visit.
+- Add the illustrated bot walkthrough, practice-only check and packaged session coverage.

@@ -99,6 +99,8 @@ test("owner confirmation, limited member retention and removal", async () => {
       return;
     }
     if (path.includes("guilds?")) return left ? [] : [{ id: guild }];
+    if (path === "/applications/@me")
+      return { id: "bot", owner: { id: "owner" } };
     if (path === "/users/@me") return { id: "bot", bot: true };
     if (path.endsWith("members/bot")) return { roles: ["bot"] };
     if (path === "/users/@me/channels") {
@@ -106,9 +108,11 @@ test("owner confirmation, limited member retention and removal", async () => {
       return { id: "dm" };
     }
     if (path === "/channels/dm/messages") {
-      code = body.content.match(/Enter (\d+)/)[1];
-      return;
+      assert.match(body.content, /react to THIS message/);
+      return { id: "proof" };
     }
+    if (path.includes("/reactions/"))
+      return code === "yes" ? [{ id: "owner" }] : [{ id: "someone" }];
     assert.equal(method, "GET");
     if (path.includes("members?"))
       return [{ user: { id: "private" }, roles: [] }];
@@ -132,6 +136,7 @@ test("owner confirmation, limited member retention and removal", async () => {
             permissions: "8",
             position: 1,
             managed: true,
+            tags: { bot_id: "bot" },
           },
         ],
       };
@@ -139,10 +144,9 @@ test("owner confirmation, limited member retention and removal", async () => {
   };
   const v = new Visit(api, guild);
   await v.begin();
-  await assert.rejects(v.scan("wrong", false));
-  await assert.rejects(v.scan(code, false));
-  await v.begin();
-  const s = await v.scan(code, true);
+  await assert.rejects(v.scan(false), /Waiting/);
+  code = "yes";
+  const s = await v.scan(true);
   assert.deepEqual(s.members, [{ roles: [], bot: false }]);
   await v.leave();
   assert.ok(left);

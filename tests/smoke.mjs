@@ -13,9 +13,13 @@ try {
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.getByText("Encrypted projects & backups").waitFor();
+  await page
+    .getByText("Encrypted projects & backups", { exact: true })
+    .waitFor();
   if (!(await page.getByLabel("Local passphrase").isVisible()))
-    await page.getByText("Encrypted projects & backups").click();
+    await page
+      .getByText("Encrypted projects & backups", { exact: true })
+      .click();
   await page.getByLabel("Local passphrase").fill("fictional test project");
   await page.getByText("Explore a sample audit").click();
   await page.getByText("Visual editor").click();

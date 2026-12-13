@@ -1,40 +1,39 @@
-import { app, BrowserWindow, ipcMain, dialog, clipboard } from "electron";
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  clipboard,
+  shell,
+} from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { Projects, atomic } from "./projects";
-import { client, Visit } from "./discord";
+import { client, Visit, cleanupHelp } from "./discord";
 import { project, compare } from "../src/model";
 import { z } from "zod";
+import { Visits, defaults, interval } from "./session";
 const file = join(__dirname, "index.html");
 let win: BrowserWindow,
-  visit: Visit | undefined,
-  busy = false,
+  projects: Projects,
+  visits: Visits,
   closing = false,
-  minutes = 15,
-  timer: NodeJS.Timeout | undefined;
+  confirming = false,
+  closeRequested = false;
 const folder = app.getPath("userData"),
-  pref = join(folder, "timeout.json");
-let projects: Projects;
-async function end() {
-  clearTimeout(timer);
-  if (!visit) return "No active session.";
-  const v = visit;
-  visit = undefined;
+  pref = join(folder, "timeout.json"),
+  marker = join(folder, "visit-open");
+function remembered() {
   try {
-    await v.leave();
-    return "Bot removal verified.";
+    return defaults(JSON.parse(readFileSync(pref, "utf8")));
   } catch {
-    return "Removal unconfirmed. Open Server Settings → Members, find the bot and kick it. Reset its token if needed.";
+    return 15;
   }
 }
-function reset() {
-  clearTimeout(timer);
-  if (visit && minutes)
-    timer = setTimeout(async () => {
-      if (busy) return reset();
-      win.webContents.send("notice", await end());
-    }, minutes * 60000);
+function mark(active: boolean) {
+  if (active) atomic(marker, "Check Discord for an unfinished visit.");
+  else rmSync(marker, { force: true });
 }
 ipcMain.handle("task", async (event, action, ...args) => {
   if (
@@ -44,74 +43,109 @@ ipcMain.handle("task", async (event, action, ...args) => {
   )
     throw Error("Invalid sender");
   const [a, b, c, d] = args;
+  if (action === "guide")
+    return shell.openExternal(
+      "https://techdaddykb.github.io/discord-secure-setup-audit/visit.html",
+    );
   if (action === "activity") {
-    reset();
+    visits.activity();
     return;
   }
   if (action === "copy") {
     clipboard.writeText(z.string().max(2000).parse(a));
     return;
   }
-  if (action === "status") return { ...(await projects.status()), minutes };
+  if (action === "status")
+    return {
+      ...(await projects.status()),
+      minutes: remembered(),
+      interrupted: existsSync(marker),
+      active: visits.active,
+    };
   if (projects.handles(action)) return projects.request(win, action, args);
   if (action === "preview") {
     const { base, draft } = project.parse(a);
     return compare(base, draft);
   }
-  if (busy) throw Error("Wait for the current operation.");
-  busy = true;
-  try {
-    if (action === "leave") return await end();
-    if (action === "connect") {
-      if (visit) throw Error("End your previous visit first.");
-      minutes = z.number().int().min(0).max(1440).parse(c);
-      const v = new Visit(client(a), b);
-      const choice = await dialog.showMessageBox(win, {
-        type: "warning",
-        buttons: ["Cancel", "Contact Discord"],
-        defaultId: 0,
-        cancelId: 0,
-        message: "Start a temporary visit to server " + v.guild + "?",
-        detail:
-          "The Administrator bot can see private rooms. This visit checks bot membership, sends a private code to the server owner and can read configuration and member roles after verification. The bot will leave at the end. No saved plan can approve a visit.",
+  if (confirming || visits.busy || closing || closeRequested)
+    throw Error("Wait for the current operation.");
+  if (action === "leave") return visits.end();
+  if (action === "check") return visits.check();
+  if (action === "scan") return visits.scan(a === true);
+  if (action === "review") {
+    confirming = true;
+    try {
+      return await visits.review(project.parse(a), async (lines) => {
+        const response = await dialog.showMessageBox(win, {
+          type: "warning",
+          buttons: ["Cancel", "Confirm review"],
+          defaultId: 0,
+          cancelId: 0,
+          message: "Review this proposal only?",
+          detail:
+            "Nothing will be applied. Access to old messages cannot be taken back once read. Prefer a new, empty channel.\n\n" +
+            lines.join("\n"),
+        });
+        return response.response === 1;
       });
-      if (choice.response !== 1)
-        throw Error("Visit canceled before contacting Discord.");
-      if (d) atomic(pref, JSON.stringify(minutes));
-      await v.begin();
-      visit = v;
-      return "Check your Discord direct messages for a private code.";
+    } finally {
+      confirming = false;
     }
-    if (action === "scan" && visit) {
-      const server = await visit.scan(a, b === true);
-      return {
-        server,
-        result: c ? "Connected. End your visit when done." : await end(),
-      };
+  }
+  if (action !== "connect" || visits.active)
+    throw Error("Finish the current visit first.");
+  const minutes = interval.parse(c);
+  const checkOnly = args[4] !== false,
+    connected = args[5] === true;
+  const v = new Visit(
+    client(z.string().parse(a)),
+    z.string().parse(b),
+    checkOnly,
+  );
+  confirming = true;
+  try {
+    const choice = await dialog.showMessageBox(win, {
+      type: "warning",
+      buttons: ["Cancel", "Contact Discord"],
+      defaultId: 0,
+      cancelId: 0,
+      message: "Start a temporary visit to server " + v.guild + "?",
+      detail:
+        "Only use a bot you created solely for this tool. Administrator can see private rooms and change the server, even in Check Only. We will check membership, message the owner, read settings after verification and remove the bot at the end. " +
+        (minutes
+          ? "Idle limit: " + minutes + " minutes."
+          : "The idle timer is OFF. Administrator stays active until the visit ends."),
+    });
+    if (choice.response !== 1)
+      throw Error("Visit canceled before contacting Discord.");
+    if (args[6] !== true)
+      throw Error("Confirm this is a dedicated management bot.");
+    const started = await visits.start(v, minutes, connected);
+    try {
+      if (d === true || (minutes > 0 && remembered() === 0))
+        atomic(pref, JSON.stringify(minutes));
+    } catch {
+      throw Error(
+        "Timeout preference could not be saved. " + (await visits.end()),
+      );
     }
-    throw Error("Start a new visit.");
-  } catch (e) {
-    throw Error(
-      (e instanceof Error ? e.message : "Connection failed.") +
-        " " +
-        (visit ? await end() : "Check bot membership manually."),
-    );
+    return started;
   } finally {
-    busy = false;
-    reset();
+    confirming = false;
   }
 });
 if (!app.requestSingleInstanceLock()) app.quit();
 else
   app.whenReady().then(() => {
     projects = new Projects(folder);
-    if (existsSync(pref))
-      minutes = z
-        .number()
-        .int()
-        .min(0)
-        .max(1440)
-        .parse(JSON.parse(readFileSync(pref, "utf8")));
+    visits = new Visits(
+      (message, ended) => {
+        if (!win.isDestroyed() && !win.webContents.isDestroyed())
+          win.webContents.send("notice", { message, ended });
+      },
+      () => projects.flush(),
+      mark,
+    );
     win = new BrowserWindow({
       width: 1250,
       height: 860,
@@ -132,13 +166,24 @@ else
     win.webContents.session.setPermissionRequestHandler((_w, _p, cb) =>
       cb(false),
     );
+    win.webContents.on("render-process-gone", () => {
+      void visits.end();
+    });
+
     win.on("close", async (e) => {
       if (closing) return;
       e.preventDefault();
-      if (busy) return;
-      busy = true;
+      if (closeRequested) return;
+      closeRequested = true;
+      while (confirming || visits.busy)
+        await new Promise((resolve) => setTimeout(resolve, 100));
       await projects.flush();
-      if (visit) dialog.showMessageBoxSync(win, { message: await end() });
+      if (visits.active)
+        dialog.showMessageBoxSync(win, { message: await visits.end() });
+      else if (existsSync(marker))
+        dialog.showMessageBoxSync(win, {
+          message: "A previous removal is unconfirmed. " + cleanupHelp,
+        });
       closing = true;
       win.close();
     });

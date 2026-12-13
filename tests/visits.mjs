@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+// This runs in a disposable packaged app profile. No Discord credentials,
+// requests, real server data, timing shortcuts or production test hooks.
+export async function visits(app, page) {
+  const id = "111111111111111111";
+  await app.evaluate(({ dialog }, guild) => {
+    dialog.showMessageBoxSync = () => 0;
+    dialog.showMessageBox = async () => ({ response: 1 });
+    globalThis.fake = {
+      guild,
+      other: true,
+      removed: false,
+      leaves: 0,
+      approved: false,
+      top: false,
+      dms: 0,
+    };
+    globalThis.fetch = async (url, init) => {
+      const f = globalThis.fake;
+      const path = new URL(url).pathname.replace("/api/v10", "");
+      if (init.method === "DELETE") {
+        if (path !== "/users/@me/guilds/" + guild) throw Error("Wrong target");
+        f.removed = true;
+        f.leaves++;
+        return new Response(null, { status: 204 });
+      }
+      if (path === "/users/@me/guilds")
+        return Response.json(
+          f.other
+            ? [{ id: "222222222222222222", name: "Other club" }]
+            : f.removed
+              ? []
+              : [{ id: guild, name: "River Club" }],
+        );
+      if (path === "/applications/@me")
+        return Response.json({ id: "bot", owner: { id: "owner" } });
+      if (path === "/users/@me") return Response.json({ id: "bot", bot: true });
+      if (path === "/guilds/" + guild)
+        return Response.json({
+          id: guild,
+          name: "River Club",
+          owner_id: "owner",
+          features: [],
+          roles: [
+            {
+              id: guild,
+              name: "@everyone",
+              permissions: "0",
+              position: 0,
+              managed: false,
+            },
+            {
+              id: "helper",
+              name: "Helper",
+              permissions: "8",
+              position: f.top ? 3 : 1,
+              managed: true,
+              tags: { bot_id: "bot" },
+            },
+            {
+              id: "staff",
+              name: "Staff",
+              permissions: "0",
+              position: 2,
+              managed: false,
+            },
+          ],
+        });
+      if (path.endsWith("/members/bot"))
+        return Response.json({ roles: ["helper"] });
+      if (path === "/users/@me/channels") return Response.json({ id: "dm" });
+      if (path === "/channels/dm/messages")
+        return Response.json({ id: String(++f.dms) });
+      if (path.endsWith("/reactions/%E2%9C%85"))
+        return Response.json(f.approved ? [{ id: "owner" }] : []);
+      if (path.endsWith("/channels") || path.endsWith("/auto-moderation/rules"))
+        return Response.json([]);
+      throw Error("Unexpected endpoint");
+    };
+  }, id);
+  const token = page.getByLabel("Bot token", { exact: true });
+  const interval = page.getByLabel(/Idle minutes/);
+  const status = () => page.evaluate(() => window.desktop.call("status"));
+  const start = async () => {
+    await token.fill("fictional".repeat(4));
+    await page.getByLabel(/This bot is only/).check();
+    await page
+      .getByRole("button", { name: /Start temporary visit|Check Again ·/ })
+      .click();
+  };
+  const finish = async () => {
+    await page.getByText("End visit & remove bot").click();
+    await page.getByText(/Bot removal verified/).waitFor();
+    await app.evaluate(() => {
+      globalThis.fake.removed = false;
+    });
+  };
+  await page.getByLabel("Server ID", { exact: true }).fill(id);
+  await start();
+  await page.getByText(/Stop. This bot is in other servers/).waitFor();
+  assert.equal(await app.evaluate(() => globalThis.fake.dms), 0);
+  assert.equal(await app.evaluate(() => globalThis.fake.leaves), 0);
+  assert.ok(await page.getByText("Explore a sample audit").isEnabled());
+  await app.evaluate(() => {
+    globalThis.fake.other = false;
+  });
+  await interval.fill("0");
+  await start();
+  await page.getByText(/cannot manage these roles/).waitFor();
+  await app.evaluate(() => {
+    globalThis.fake.top = true;
+  });
+  await page.getByRole("button", { name: "Check Again", exact: true }).click();
+  await page.getByText("Top role confirmed.").waitFor();
+  await finish();
+  assert.equal(await interval.inputValue(), "15");
+  await interval.fill("0");
+  await page.getByLabel("Keep the timer off for future visits too").check();
+  await start();
+  await finish();
+  assert.equal((await status()).minutes, 0);
+  assert.equal(await interval.inputValue(), "0");
+  await interval.fill("2");
+  await start();
+  await page.getByText("Verify reaction and scan").click();
+  await page.getByText(/Waiting for the owner/).waitFor();
+  await app.evaluate(() => {
+    globalThis.fake.approved = true;
+  });
+  await page.getByText("Verify reaction and scan").click();
+  await page.getByText(/Bot removal verified/).waitFor();
+  await page.getByRole("heading", { name: "River Club" }).waitFor();
+  await page.getByText(/Saved locally/).waitFor();
+  assert.equal((await status()).minutes, 2);
+  assert.equal((await status()).active, false);
+  assert.equal((await status()).interrupted, false);
+  assert.equal(await app.evaluate(() => globalThis.fake.leaves), 3);
+  await page.getByRole("button", { name: "Project", exact: true }).click();
+  await app.evaluate(() => {
+    globalThis.fake.removed = false;
+  });
+  await page.getByLabel(/Stay connected/).check();
+  await start();
+  await page.getByText("Verify reaction and scan").click();
+  await page.getByText(/Compared with a fresh/).waitFor();
+  assert.equal((await status()).active, true);
+  await finish();
+  assert.equal(await app.evaluate(() => globalThis.fake.leaves), 4);
+  await page.getByRole("button", { name: "Project", exact: true }).click();
+  await interval.fill("0");
+  await page.getByLabel("Keep the timer off for future visits too").check();
+  await start();
+  await page.getByText("Verify reaction and scan").waitFor();
+  assert.equal((await status()).interrupted, true);
+  console.log(
+    "Packaged visit checks passed: conflict, placement, timer preferences, owner reaction, offline removal and reconnect.",
+  );
+}

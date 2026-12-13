@@ -1,3 +1,4 @@
+import type { Placement } from "../desktop/discord";
 import { profiles, share, assess } from "./review";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -20,7 +21,7 @@ declare global {
   interface Window {
     desktop: {
       call: (action: string, ...args: any[]) => Promise<any>;
-      notice: (fn: (msg: string) => void) => void;
+      notice: (fn: (msg: { message: string; ended: boolean }) => void) => void;
     };
   }
 }
@@ -79,7 +80,13 @@ function App() {
     [onboarding, onboard] = useState(false);
   const [token, secret] = useState(""),
     [guild, target] = useState(""),
-    [code, verify] = useState(""),
+    [label, match] = useState(""),
+    [placement, place] = useState<Placement>(),
+    [warning, warn] = useState(""),
+    [interrupted, interrupt] = useState(false),
+    [retry, again] = useState(false),
+    [snapshot, snapshotSet] = useState<Server>(),
+    [visitMode, visitCheck] = useState(true),
     [connected, connect] = useState(false),
     [deep, depth] = useState(false),
     [live, stay] = useState(false),
@@ -104,16 +111,32 @@ function App() {
       wait(false);
     }
   }
+  function resetVisit() {
+    connect(false);
+    match("");
+    place(undefined);
+    warn("");
+    persist(false);
+    agree(false);
+    secret("");
+    again(false);
+    api.call("status").then((x) => {
+      minutes(x.minutes);
+      interrupt(x.interrupted);
+    });
+  }
   useEffect(() => {
     api.call("status").then((x) => {
+      interrupt(x.interrupted);
       protect(x.secure);
       minutes(x.minutes);
       recent(x.last);
     });
     api.notice((m) => {
-      say(m);
-      connect(false);
-      verify("");
+      if (m.ended) {
+        resetVisit();
+        say(m.message);
+      } else warn(m.message);
     });
     const active = () => api.call("activity");
     window.addEventListener("pointerdown", active);
@@ -172,6 +195,7 @@ function App() {
   function start(x: Project) {
     rememberOriginal(undefined);
     typePassword("");
+    snapshotSet(undefined);
     setRecovery("offer");
     enterCode("");
     save("Saving…");
@@ -194,6 +218,7 @@ function App() {
     const x = structuredClone(p);
     fn(x);
     rememberOriginal(undefined);
+    say("");
     set(x);
   }
   function toggle(v: string[], k: string) {
@@ -207,19 +232,108 @@ function App() {
       {p && <small>{saved}</small>}
     </>
   );
+  async function visitTask(fn: () => Promise<void>) {
+    await run(async () => {
+      try {
+        await fn();
+      } catch (e) {
+        const state = await api.call("status");
+        if (!state.active) resetVisit();
+        throw e;
+      }
+    });
+  }
   const session = connected && (
     <button
       disabled={busy}
       onClick={() =>
-        run(async () => {
+        visitTask(async () => {
           say(await api.call("leave"));
-          connect(false);
-          verify("");
+          resetVisit();
         })
       }
     >
       End visit &amp; remove bot
     </button>
+  );
+  const visitStatus = connected && placement && (
+    <section aria-label="Temporary visit">
+      <b>
+        {placement.name} · {visitMode ? "Check Only" : "Review"} ·{" "}
+        {placement.bot}
+      </b>
+      <p>
+        {placement.recommended
+          ? "Top role confirmed."
+          : "Move this bot to the top in Server Settings → Roles. It cannot manage these roles at or above it: " +
+            placement.higher.join(", ")}
+      </p>
+      <details>
+        <summary>Integration-managed roles</summary>
+        <p>
+          Discord protects these roles even with Administrator.{" "}
+          {placement.managed.join(", ")}
+        </p>
+      </details>
+      <button
+        disabled={busy}
+        onClick={() =>
+          visitTask(async () => {
+            place(await api.call("check"));
+            say("Membership and role placement checked.");
+          })
+        }
+      >
+        Check Again
+      </button>
+      {!timeout && (
+        <p className="warn">
+          Idle cleanup is off. The bot keeps Administrator until you end this
+          visit.
+        </p>
+      )}
+      {label && (
+        <>
+          <h2>Match visit {label}</h2>
+          <p>
+            Open the private message from your own bot. Only if this number and
+            server match, react to that message with ✅ within three minutes. Do
+            not share a password or token.
+          </p>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() =>
+              visitTask(async () => {
+                const data = await api.call("scan", deep);
+                if (data.waiting) {
+                  say(data.waiting);
+                  return;
+                }
+                const server = data.server as Server;
+                if (p) {
+                  if (server.id !== p.base.id)
+                    throw Error("This visit belongs to another server.");
+                  snapshotSet(server);
+                  go("Compare");
+                } else
+                  start({
+                    ...generate(server.name, [], "Verified", server.onboarding),
+                    mode: data.checkOnly ? "Check Only" : "Review",
+                    base: server,
+                    draft: structuredClone(server),
+                  });
+                match("");
+                if (!data.connected) resetVisit();
+                say(data.result);
+              })
+            }
+          >
+            Verify reaction and scan
+          </button>
+        </>
+      )}
+    </section>
   );
   const recovery = p && saved.startsWith("Saved") && (
     <section aria-label="Project recovery">
@@ -479,6 +593,171 @@ function App() {
       </p>
     </details>
   );
+  const connection = !connected && (
+    <section>
+      <b>02 / Existing server</b>
+      <h2>Check permissions</h2>
+      <p className="warn">
+        Internal testing only. Administrator can see private rooms and change
+        the whole server, even in Check Only. Use a dedicated bot you created,
+        in one practice server only.
+      </p>
+      <details>
+        <summary>How to prepare your bot</summary>
+        <ol>
+          <li>
+            Open the Discord Developer Portal. Create an application and go to
+            Bot. Keep its token private.
+          </li>
+          <li>
+            Under Installation, select Guild Install, bot and Administrator. Use
+            the install link for your server.
+          </li>
+          <li>
+            Move its role above all others in Server Settings → Roles. This lets
+            the bot manage lower roles, including staff. Administrator cannot
+            bypass role order. Turn on Developer Mode in your user settings and
+            copy the server ID.
+          </li>
+          <li>
+            After the visit, confirm the bot is gone from Members. Remove it
+            manually if necessary.
+          </li>
+        </ol>
+      </details>
+      <button onClick={() => api.call("guide")}>
+        Open illustrated setup guide
+      </button>
+      {tick(
+        "This bot is only for temporary visits. It does not moderate, verify or run another service.",
+        consent,
+        agree,
+      )}
+      <label>
+        Server ID{" "}
+        <input
+          inputMode="numeric"
+          value={p ? p.base.id : guild}
+          readOnly={!!p}
+          onChange={(e) => target(e.target.value.trim())}
+        />
+      </label>
+      <label>
+        Bot token{" "}
+        <input
+          autoComplete="off"
+          type="password"
+          value={token}
+          onChange={(e) => secret(e.target.value.trim())}
+        />
+      </label>
+      {!locked && tick("Check Only · no proposal approvals", check, only)}
+      {tick(
+        "Deep audit · enable Server Members Intent separately",
+        deep,
+        depth,
+      )}
+      {tick(
+        "Stay connected after scanning (offline planning recommended)",
+        live,
+        stay,
+      )}
+      <label>
+        Idle minutes (0 turns off the timer){" "}
+        <input
+          type="number"
+          min="0"
+          max="1440"
+          value={timeout}
+          onChange={(e) => {
+            minutes(Number(e.target.value));
+            persist(false);
+          }}
+        />
+      </label>
+      {!timeout && (
+        <p className="warn">
+          Administrator stays active while you are away. Turn the timer back on
+          by choosing 1 to 1440 minutes.
+        </p>
+      )}
+      {tick(
+        timeout
+          ? "Remember this interval"
+          : "Keep the timer off for future visits too",
+        remember,
+        persist,
+      )}
+      <p>
+        Changing the interval is for this visit unless remembered. Turning a
+        saved disabled timer back on also restores automatic cleanup.
+      </p>
+      <p>
+        Each visit needs a new invitation. The bot leaves automatically after a
+        scan unless you stay connected. Check the member list before closing
+        Discord.
+      </p>
+      {((!p && !secure && pass.length < 12) ||
+        (!!pass && pass.length < 12)) && (
+        <p className="warn">
+          Set a local passphrase of at least 12 characters under Encrypted
+          projects &amp; backups first.
+        </p>
+      )}
+      <button
+        className="primary"
+        disabled={
+          busy ||
+          !consent ||
+          !token ||
+          !(p || guild) ||
+          (!p && !secure && pass.length < 12) ||
+          (!!pass && pass.length < 12) ||
+          !Number.isInteger(timeout) ||
+          timeout < 0 ||
+          timeout > 1440
+        }
+        onClick={() =>
+          run(async () => {
+            secret("");
+            const mode = !!locked || check;
+            try {
+              const result = await api.call(
+                "connect",
+                token,
+                p ? p.base.id : guild,
+                timeout,
+                remember,
+                mode,
+                live,
+                consent,
+              );
+              window.scrollTo(0, 0);
+              place(result.placement);
+              visitCheck(mode);
+              match(result.label);
+              connect(true);
+              again(false);
+              interrupt(false);
+              say("Check your Discord direct messages.");
+            } catch (e) {
+              window.scrollTo(0, 0);
+              again(true);
+              throw e;
+            }
+          })
+        }
+      >
+        {retry ? "Check Again · re-enter the token" : "Start temporary visit"}
+      </button>
+      {retry && (
+        <p>
+          Check the message above. Remove the bot from other servers first, then
+          re-enter your token. Offline planning remains available.
+        </p>
+      )}
+    </section>
+  );
   return (
     <>
       <header>
@@ -488,6 +767,27 @@ function App() {
         {session}
       </header>
       <main>
+        {interrupted && !connected && (
+          <section role="alert">
+            An earlier visit may not have ended. Open Server Settings → Members.
+            Remove the management bot before inviting it elsewhere. Your next
+            connection will check all memberships.
+          </section>
+        )}
+        {warning && (
+          <section className="idle-warning" role="alert">
+            {warning}{" "}
+            <button
+              onClick={() => {
+                warn("");
+                api.call("activity");
+              }}
+            >
+              Keep connected
+            </button>
+          </section>
+        )}
+        {visitStatus}
         {!p || !s ? (
           <>
             <img src="secure-setup.svg" width="68" alt="" />
@@ -498,6 +798,7 @@ function App() {
             </p>
             <button
               className="primary"
+              disabled={busy || connected}
               onClick={() =>
                 start(
                   generate(
@@ -513,7 +814,7 @@ function App() {
               Explore a sample audit
             </button>
             {status}
-            {files}
+            {!connected && files}
             <div className="grid">
               <section>
                 <b>01 / Start fresh</b>
@@ -564,7 +865,7 @@ function App() {
                 </p>
                 <button
                   className="primary"
-                  disabled={!name.trim()}
+                  disabled={!name.trim() || busy || connected}
                   onClick={() =>
                     start(generate(name, features, membership, onboarding))
                   }
@@ -572,155 +873,13 @@ function App() {
                   Build my draft
                 </button>
               </section>
-              <section>
-                <b>02 / Existing server</b>
-                <h2>Check permissions</h2>
-                <p className="warn">
-                  Internal testing only. Administrator can see private rooms and
-                  change the whole server, even in Check Only. Use a dedicated
-                  bot you created, in one practice server only.
-                </p>
-                <details>
-                  <summary>How to prepare your bot</summary>
-                  <ol>
-                    <li>
-                      Open the Discord Developer Portal. Create an application
-                      and go to Bot. Keep its token private.
-                    </li>
-                    <li>
-                      Under Installation, select Guild Install, bot and
-                      Administrator. Use the install link for your server.
-                    </li>
-                    <li>
-                      Move its role above all others in Server Settings → Roles.
-                      Turn on Developer Mode in your user settings and copy the
-                      server ID.
-                    </li>
-                    <li>
-                      After the visit, confirm the bot is gone from Members.
-                      Remove it manually if necessary.
-                    </li>
-                  </ol>
-                </details>
-                {!connected ? (
-                  <>
-                    <label>
-                      Server ID{" "}
-                      <input
-                        value={guild}
-                        onChange={(e) => target(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Bot token{" "}
-                      <input
-                        autoComplete="off"
-                        type="password"
-                        value={token}
-                        onChange={(e) => secret(e.target.value)}
-                      />
-                    </label>
-                    {tick("Check Only · lock the draft", check, only)}
-                    {tick(
-                      "Deep audit · enable Server Members Intent first",
-                      deep,
-                      depth,
-                    )}
-                    {tick(
-                      "Stay connected after scanning (offline recommended)",
-                      live,
-                      stay,
-                    )}
-                    <label>
-                      Idle minutes (0 disables cleanup){" "}
-                      <input
-                        type="number"
-                        min="0"
-                        max="1440"
-                        value={timeout}
-                        onChange={(e) => minutes(Number(e.target.value))}
-                      />
-                    </label>
-                    {tick("Remember this timeout", remember, persist)}
-                    {tick(
-                      "I own this server and understand the Administrator risk and owner DM.",
-                      consent,
-                      agree,
-                    )}
-                    <button
-                      disabled={busy || !consent || !token || !guild}
-                      onClick={() =>
-                        run(async () => {
-                          secret("");
-                          say(
-                            await api.call(
-                              "connect",
-                              token,
-                              guild,
-                              timeout,
-                              remember,
-                            ),
-                          );
-                          connect(true);
-                        })
-                      }
-                    >
-                      Send owner code
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <label>
-                      Private owner code{" "}
-                      <input
-                        value={code}
-                        onChange={(e) => verify(e.target.value)}
-                      />
-                    </label>
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          try {
-                            const { server, result } = await api.call(
-                              "scan",
-                              code,
-                              deep,
-                              live,
-                            );
-                            start({
-                              ...generate(
-                                server.name,
-                                [],
-                                "Verified",
-                                server.onboarding,
-                              ),
-                              mode: check ? "Check Only" : "Review",
-                              base: server,
-                              draft: structuredClone(server),
-                            });
-                            connect(live);
-                            say(result);
-                          } catch (e) {
-                            connect(false);
-                            throw e;
-                          } finally {
-                            verify("");
-                          }
-                        })
-                      }
-                    >
-                      Scan permissions
-                    </button>
-                  </>
-                )}
-              </section>
+              {connection}
             </div>
           </>
         ) : (
           <>
             <button
-              disabled={connected || saved.startsWith("Saving")}
+              disabled={busy || connected || saved.startsWith("Saving")}
               onClick={() => {
                 if (
                   saved.startsWith("Saved") ||
@@ -832,7 +991,40 @@ function App() {
                   <article key={i}>{x}</article>
                 ))}
                 <p>Nothing has been applied to Discord.</p>
-                {assess(p.base, s, p.base).map((x) => (
+                {snapshot && (
+                  <p>
+                    Compared with a fresh owner-verified scan. Your saved layout
+                    and draft are unchanged. Conflicts below need review before
+                    continuing.
+                  </p>
+                )}
+                {connected &&
+                  !label &&
+                  !visitMode &&
+                  !locked &&
+                  preview.length > 0 && (
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        visitTask(async () => {
+                          const result = await api.call("review", p);
+                          say(
+                            result.waiting ??
+                              (result.approved
+                                ? "This exact proposal was confirmed. No server changes were made."
+                                : result.label
+                                  ? "Match " +
+                                    result.label +
+                                    " in your private message. If all effects match, react with ✅ and confirm this same review again."
+                                  : "Review canceled."),
+                          );
+                        })
+                      }
+                    >
+                      Confirm proposal for review only
+                    </button>
+                  )}
+                {assess(p.base, s, snapshot ?? p.base).map((x) => (
                   <p key={x.id}>
                     {x.name} · {x.result}
                   </p>
@@ -933,6 +1125,7 @@ function App() {
             {tab === "Project" && (
               <>
                 {files}
+                {/^[0-9]{16,21}$/.test(p.base.id) && connection}
                 <section>
                   <label>
                     Owner notes

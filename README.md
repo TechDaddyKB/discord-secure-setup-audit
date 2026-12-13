@@ -2,7 +2,7 @@
 
 A Tech Daddy Digital desktop app for people who want to know who can see each room in their Discord server.
 
-**Coming Soon · Internal development build.** There is no signed release. Start with fictional data. Server configuration changes and message publishing are disabled. The experimental connector sends a private code to the server owner, reads configuration and leaves the server. It has only been tested with simulated Discord responses.
+**Coming Soon · Internal development build.** There is no signed release. Start with fictional data. Server configuration changes and message publishing are disabled. The temporary bot checks its memberships and role, verifies an owner reaction in a private Discord message, reads configuration and leaves. The standard scan and departure have been exercised in an owner-designated practice server. Deep scans and proposal confirmations have only been tested with fictional fixtures.
 
 ## Try it locally
 
@@ -32,3 +32,19 @@ xvfb-run -a bash tests/linux-desktop.sh --fallback
 ```
 
 The walkthrough checks process isolation, moves a fictional room offline, relaunches the package, compares the exact history warning, restores a copy with a recovery key and reopens a portable export. The OS keychain is real. The test substitutes temporary file destinations for native pickers, checks the private print sheet without sending it to a printer, cancels the native connection prompt and fails if any Discord request is attempted. The Linux helper uses a disposable keyring and the fallback test verifies that insecure storage cannot save without a password.
+
+## Temporary visits
+
+Use the [illustrated setup guide](https://techdaddykb.github.io/discord-secure-setup-audit/visit.html). Use one dedicated owner-created application with a single managed Administrator role, no interactions endpoint and no ongoing duties. The app checks ownership and membership, but cannot detect every other program using the same token. Its team owner, if applicable, must also own the server.
+
+Every scan starts in Check Only by default. Keep the visit open only if you want to recheck the role or review a proposal. Return through Project to compare a fresh scan with the saved plan. A review confirms the proposal shown, never grants execution authority and is never exported. Existing settings, rooms and memberships are not edited. The temporary bot sends a direct message and leaves the selected server. Offline planning is available even when another membership blocks connection.
+
+### Optional practice check for maintainers
+
+After explicit authorization, invite the dedicated bot to a disposable test server. Set BOT_APP_ID, BOT_TOKEN and TEST_GUILD_ID in a private environment file outside the repository. If configured, ESTABLISHED_TEST_GUILD_ID must differ. Do not use this check on a community server. The check reads a standard snapshot in memory and removes the bot. It never prints the token or server inventory.
+
+```sh
+node --env-file=/absolute/path/to/discord.env --import tsx tests/practice.ts --practice
+```
+
+Match the displayed visit number, react to the private bot message and wait for removal verification. On any interruption check the Discord member list and remove the bot manually if needed. The script never runs in CI. For the platform behavior see [Discord membership and removal](https://docs.discord.com/developers/resources/user#leave-guild), [role hierarchy](https://docs.discord.com/developers/topics/permissions#permission-hierarchy), [reaction verification](https://docs.discord.com/developers/resources/message#get-reactions) and [rate limits](https://docs.discord.com/developers/topics/rate-limits).
