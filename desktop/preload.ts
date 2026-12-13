@@ -5,6 +5,7 @@ const allowed = new Set([
   "activity",
   "guide",
   "copy",
+  "book",
   "status",
   "records",
   "projects",

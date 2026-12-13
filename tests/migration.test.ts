@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { choices, rows } from "../src/handoff";
 import {
   mkdtempSync,
   rmSync,
@@ -292,7 +293,9 @@ test("Bind setup additively, create dependencies first and never delete a channe
   s.roles = s.roles.slice(0, 1);
   s.members = s.members!.slice(0, 1);
   const setup = generate("New", ["Gaming Community"], "Verified", true);
+  setup.handoff = choices(setup);
   const p = bindSetup(setup, s);
+  assert.equal(rows(p).find((r) => r.j === "gate")?.room, undefined);
   const run = compile(p, s, { ...opts(p), pilot: false }, lib);
   const t = transport(s);
   await execute(run, t.port, memory, lib);
@@ -300,6 +303,10 @@ test("Bind setup additively, create dependencies first and never delete a channe
   assert.ok(run.steps[0].roles);
   assert.ok(s.rooms.every((c) => c.type === 4 || follows(s, c)));
   const finished = commitResult(p, run);
+  const gate = rows(finished).find((r) => r.j === "gate")!;
+  assert.equal(gate.room?.id, s.rooms.find((c) => c.name === "verify")?.id);
+  assert.equal(gate.role?.id, s.roles.find((r) => r.name === "Member")?.id);
+  assert.match(gate.notes.join(), /Created in last recorded run/);
   assert.equal(operations(finished, lib).length, 0);
   assert.equal(reverse(run, s, [], lib).steps.length, 0);
   const extra = structuredClone(s.rooms[0]);

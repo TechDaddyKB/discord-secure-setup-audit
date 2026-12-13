@@ -461,3 +461,94 @@ export async function protections(app, page) {
     "Packaged security profile passed with a custom rule, private alerts, preserved exemptions, verified approval and readback.",
   );
 }
+
+export async function botGuide(app, page) {
+  const guild = await fictional(app);
+  await app.evaluate(() => {
+    const f = globalThis.fake;
+    Object.assign(f, { other: false, top: true, approved: true });
+    const base = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      const path = new URL(url).pathname.replace("/api/v10", "");
+      if (path === "/guilds/" + f.guild) {
+        const data = await (await base(url, init)).json();
+        data.roles[0].permissions = "68608";
+        data.roles.push({
+          id: "555555555555555555",
+          name: "Custom name",
+          position: 1,
+          managed: true,
+          tags: { bot_id: "155149108183695360" },
+          permissions: "16384",
+        });
+        return Response.json(data);
+      }
+      if (path.endsWith("/auto-moderation/rules"))
+        return Response.json([
+          {
+            id: "999999999999999999",
+            guild_id: f.guild,
+            name: "Block spam",
+            event_type: 1,
+            trigger_type: 3,
+            enabled: true,
+            actions: [{ type: 1 }],
+            exempt_roles: [],
+            exempt_channels: [],
+          },
+        ]);
+      if (path.endsWith("/channels") && init.method === "GET")
+        return Response.json([
+          {
+            id: "777777777777777777",
+            type: 4,
+            name: "Entry",
+            permission_overwrites: [],
+          },
+          {
+            id: "888888888888888888",
+            type: 0,
+            name: "welcome",
+            parent_id: "777777777777777777",
+            permission_overwrites: [],
+          },
+        ]);
+      return base(url, init);
+    };
+  });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Server ID", { exact: true }).fill(guild);
+  await page
+    .getByLabel("Bot token", { exact: true })
+    .fill("fictional".repeat(4));
+  await page.getByLabel(/This bot is only/).check();
+  await button("Start temporary visit").click();
+  await button("Verify reaction and scan").click();
+  await page.getByText(/Bot removal verified/).waitFor();
+  assert.equal(await app.evaluate(() => globalThis.fake.leaves), 1);
+  await button("Bot guides").click();
+  await page.getByText(/Budget, websites and access/).click();
+  await page.getByLabel("Allow an external verification website").check();
+  const summary = page.locator(".handoff ol");
+  assert.match(await summary.innerText(), /Discord AutoMod · Prepared/);
+  assert.match(await summary.innerText(), /Dyno · installed/);
+  const current =
+    Date.now() >= Date.parse("2026-12-12") &&
+    Date.now() < Date.parse("2027-03-12");
+  assert.match(
+    await summary.innerText(),
+    current ? /Evaluate Captcha.bot/ : /Manual/,
+  );
+  const card = page
+    .locator(".handoff section")
+    .filter({ hasText: "Room for Send a custom greeting" });
+  await card.getByLabel(/I checked this application/).check();
+  await card.getByLabel(/I finished setup/).check();
+  await card.getByLabel(/I confirmed the helper left/).check();
+  await card.getByLabel(/I confirmed another service/).check();
+  assert.ok(await card.getByLabel(/I confirmed the helper left/).isDisabled());
+  await page.getByText(/Saved locally/).waitFor();
+  console.log(
+    "Fictional visit, removal, native spam, installed welcome and missing verification passed",
+  );
+}

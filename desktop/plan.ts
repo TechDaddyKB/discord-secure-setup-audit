@@ -16,7 +16,7 @@ import {
 import { channels, known, mask, list, type Library } from "../src/catalog";
 import { closure, operations } from "../src/audits";
 import { resolve, gaps, type Role, type Member } from "../src/permissions";
-import { settings } from "../src/transfer";
+import { settings, checkpoint } from "../src/transfer";
 import { effects } from "../src/policy";
 import { modes, type Options, type LogView } from "../src/migration";
 
@@ -31,7 +31,7 @@ const same = (a: unknown, b: unknown) =>
 export const roomShape = (c?: Room) =>
   c && [c.id, c.name, c.type, c.parent_id, rules(c), !!c.incomplete];
 export const roleShape = (r?: Role) =>
-  r && [r.id, r.name, r.permissions, r.managed];
+  r && [r.id, r.name, r.permissions, r.managed, ...(r.botId ? [r.botId] : [])];
 export const equalRoom = (a?: Room, b?: Room) =>
   same(roomShape(a), roomShape(b));
 export const equalRole = (a?: Role, b?: Role) =>
@@ -1007,6 +1007,19 @@ export function commitResult(p: Project, run: Run) {
   }
   const map = (id: string) =>
     Object.hasOwn(run.aliases, id) ? run.aliases[id] : id;
+  for (const item of Object.values(p.handoff?.tasks ?? {})) {
+    if (item.room) item.room = map(item.room);
+    if (item.role) item.role = map(item.role);
+  }
+  if (p.handoff) {
+    p.handoff.created = Object.values(run.aliases);
+    p.handoff.changed = run.steps
+      .flatMap((op) =>
+        [...(op.rooms ?? []), ...(op.roles ?? [])].map((x) => x.id),
+      )
+      .filter((id) => !p.handoff!.created!.includes(id));
+  }
+  checkpoint(p, run.target, true);
   for (const r of p.draft.roles) r.id = map(r.id);
   for (const c of p.draft.rooms) {
     c.id = map(c.id);

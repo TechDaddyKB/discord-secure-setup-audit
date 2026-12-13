@@ -328,7 +328,7 @@ export function outline(input: Design) {
     );
   if (["Hybrid", "Verified"].includes(d.membership))
     advice.push(
-      "Use an existing trusted verification bot first. If needed, evaluate a resident verification bot such as Wick. Use #verify for instructions. Place it above Member and below staff. Never use the temporary setup bot.",
+      "Look for a trusted resident verification bot first. Open Bot guides to compare options and check the manual fallback. Use #verify for instructions. Place it above Member and below staff. Never use the temporary setup bot.",
     );
   if (d.membership === "Hybrid")
     advice.push(

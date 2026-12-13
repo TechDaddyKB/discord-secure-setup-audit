@@ -1,3 +1,4 @@
+import { handoff } from "./services";
 import { protection, preferences } from "./protection-schema";
 import { design } from "./design";
 import { list } from "./catalog";
@@ -19,6 +20,10 @@ export const role = z.object({
   permissions: bits,
   position: z.number(),
   managed: z.boolean(),
+  botId: z
+    .string()
+    .regex(/^\d{16,21}$/)
+    .optional(),
   sources: z.array(name).optional(),
   purpose: z.array(name).default([]),
 });
@@ -143,13 +148,22 @@ const layout = z.object({
 });
 export const project = fields
   .extend({
+    handoff: handoff.optional(),
     layout: layout.optional(),
     defense: preferences.optional(),
     setup: design.optional(),
     review: invitation.optional(),
     proposedPolicies: fields.shape.policies,
     sent: z.array(sent).optional(),
-    backups: z.array(z.object({ date: name, settings: server })).optional(),
+    backups: z
+      .array(
+        z.object({
+          date: name,
+          settings: server,
+          observed: z.boolean().optional(),
+        }),
+      )
+      .optional(),
     retention: z.number().int().min(1).max(3650).optional(),
     history: z.array(z.object({ date: name, event: z.string() })).optional(),
   })

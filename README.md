@@ -47,6 +47,12 @@ Read the [owner walkthrough](docs/migration.html) before enabling a migration vi
 
 The tests simulate failed writes, lost responses, later staff edits, interrupted restrictions, partial undo and a second computer opening a kit without the first profile. The packaged suite uses fictional API responses and isolated temporary profiles. It never calls Discord. New objects stay for manual review. Automated writes to personal overrides, bot-managed categories and active onboarding exceptions are excluded.
 
+### Bot guides
+
+[Choose bots and test entry](docs/bots.html) with the sample server. Use Bot guides to compare Discord settings, installed roles and third-party research. The app uses managed bot IDs, never a name match. Choose Installed for another trusted app and verify its capabilities yourself. Only owners control invitations and dashboards. No integration is certified.
+
+The setup book is an unencrypted HTML file with private details. The separate checklist is generated only from selected job names and fixed tests. Print either offline. A scan or completed migration clears previous confirmations. Draft backups do not supply live evidence. The packaged suite tests both exports and a fictional visit with an existing greeter, spam blocking and an unmet web challenge. For live acceptance, use a disposable server with those conditions, repeat the comparison after a Check Only visit and have an ordinary account test entry after removal. Never use real credentials in CI.
+
 ### Discord protections
 
 Follow the [illustrated security walkthrough](docs/protections.html). In the sample audit, open Protections and try Club reminders. Confirm Moderator as a reader and compare #general with #staff-chat. Test a repeated name and six different names locally. The examples never send messages.

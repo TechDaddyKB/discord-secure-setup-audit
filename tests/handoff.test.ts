@@ -1,0 +1,175 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generate } from "../src/templates";
+import { catalog, stale } from "../src/services";
+import { book } from "../src/book";
+import { choices, mapping, source, worksheet } from "../src/handoff";
+import { project, changeRule } from "../src/model";
+import { mask } from "../src/catalog";
+import { checkpoint, portable, reviewFile } from "../src/transfer";
+import { protection } from "../src/protection-schema";
+const date = new Date("2026-12-13");
+function example() {
+  const p = generate("Example", [], "Verified", false);
+  const s = p.base;
+  const id = "111111111111111111";
+  s.roles[0].id = id;
+  for (const c of s.rooms)
+    for (const x of c.permission_overwrites) if (x.id === s.id) x.id = id;
+  s.id = id;
+  s.native = protection.parse({
+    community: true,
+    onboardingKnown: true,
+    rules: [
+      {
+        id: "rule",
+        name: "test",
+        trigger_type: 3,
+        event_type: 1,
+        actions: [{ type: 1 }],
+        enabled: true,
+        exempt_roles: [],
+        exempt_channels: [],
+      },
+    ],
+  });
+  s.roles.push({
+    id: "greeter",
+    botId: catalog[0].id,
+    position: 5,
+    name: "Renamed",
+    managed: true,
+    permissions: String(mask(10, 11, 14)),
+    purpose: [],
+  });
+  for (const c of s.rooms.filter(
+    (c) =>
+      c.name === "welcome" ||
+      c.id === s.rooms.find((r) => r.name === "welcome")!.parent_id ||
+      c.name === "rules",
+  ))
+    changeRule(c, "greeter", mask(10, 11, 14), "Allow");
+  p.draft = structuredClone(s);
+  p.mode = "Check Only";
+  p.handoff = choices(p);
+  p.handoff.web = true;
+  return project.parse(p);
+}
+test("prefer native spam, reuse a known welcome ID, research only the missing web gate", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p);
+  assert.equal(worksheet(s, h, "spam", date).checked, true);
+  assert.equal(worksheet(s, h, "welcome", date).service, "Dyno · installed");
+  assert.equal(worksheet(s, h, "gate", date).service, "Evaluate Captcha.bot");
+  assert.equal(worksheet(s, h, "gate", date).prepared, false);
+  h.web = false;
+  assert.equal(worksheet(s, h, "gate", date).method, "Manual");
+  h.web = true;
+  assert.equal(
+    worksheet(s, h, "gate", new Date("2027-03-12")).method,
+    "Manual",
+  );
+  assert.equal(stale(new Date("2026-01-01")), true);
+  assert.equal(new Set(catalog.map((c) => c.name)).size, 15);
+  s.roles.at(-1)!.name = "Dyno";
+  delete s.roles.at(-1)!.botId;
+  assert.equal(worksheet(s, h, "welcome", date).method, "Research");
+});
+test("confirmation expires at scan. Draft backups never count as Discord observations", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p),
+    t = h.tasks.welcome!;
+  t.confirmed = true;
+  t.bot = "greeter";
+  t.configured = t.tested = worksheet(s, h, "welcome", date).stamp;
+  assert.equal(worksheet(s, h, "welcome", date).tested, true);
+  p.draft.rooms.find((c) => c.id === t.room)!.name = "Not approved";
+  checkpoint(p, p.draft);
+  assert.equal(source(p).rooms.find((c) => c.id === t.room)?.name, "welcome");
+  s.rooms.find((c) => c.id === t.room)!.name = "New entrance";
+  checkpoint(p, s, true);
+  assert.equal(t.tested, undefined);
+  assert.match(book(p, false), /New entrance/);
+  s.rooms = s.rooms.filter((c) => c.id !== t.room);
+  s.rooms.push({
+    ...p.draft.rooms.find((c) => c.id === t.room)!,
+    id: "new",
+    name: "welcome",
+  });
+  assert.equal(worksheet(s, h, "welcome", date).room, undefined);
+  s.rooms.push({ ...s.rooms.at(-1)!, id: "another" });
+  assert.equal(mapping(s, "welcome").room, undefined);
+});
+test("broad powers, duplicate services, hidden entrance, missing spam and bypasses block readiness", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p);
+  h.tasks.welcome!.confirmed = true;
+  const r = s.roles.at(-1)!;
+  r.permissions = "8";
+  assert.match(
+    worksheet(s, h, "welcome", date).blockers.join(),
+    /Administrator/,
+  );
+  h.tasks.welcome!.duplicate = true;
+  assert.match(
+    worksheet(s, h, "welcome", date).blockers.join(),
+    /two services/,
+  );
+  h.tasks.welcome!.room = s.rooms.find((c) => c.name === "general")!.id;
+  assert.match(worksheet(s, h, "welcome", date).blockers.join(), /Newcomers/);
+  delete s.native!.rules;
+  assert.match(worksheet(s, h, "spam", date).blockers.join(), /unknown/);
+  s.native!.answerRoles = [h.tasks.gate!.role!];
+  assert.match(worksheet(s, h, "gate", date).blockers.join(), /bypass/);
+  r.botId = catalog[1].id;
+  r.permissions = String(mask(10, 11, 14, 28));
+  r.position = 0;
+  assert.match(
+    worksheet(s, h, "gate", date).blockers.join(),
+    /above the grant/,
+  );
+});
+test("private book escapes input. Checklist and collaborative files omit identities and owner choices", () => {
+  const p = example();
+  p.base.name = '<ScRiPt data-a="&">alert("x")</ScRiPt>';
+  p.base.rooms.find((c) => c.name === "welcome")!.id = "222222222222222222";
+  p.handoff!.tasks.welcome!.room = "222222222222222222";
+  const owner = book(p, false);
+  assert.ok(
+    owner.includes(
+      "&lt;ScRiPt data-a=&quot;&amp;&quot;&gt;alert(&quot;x&quot;)&lt;/ScRiPt&gt;",
+    ),
+  );
+  assert.ok(!owner.includes(p.base.name));
+  assert.match(
+    owner,
+    /https:\/\/discord.com\/channels\/111111111111111111\/222222222222222222/,
+  );
+  assert.doesNotMatch(book(p, true), /\d{16}|Renamed|alert\(|Dyno|script&gt;/i);
+  assert.equal(portable(p).handoff?.web, true);
+  p.review = {
+    kind: "plan",
+    library: 1,
+    findings: [],
+    id: crypto.randomUUID(),
+  };
+  assert.doesNotMatch(JSON.stringify(reviewFile(p, "return")), /botId|handoff/);
+  assert.throws(() => book(p, true));
+});
+test("web privacy takes precedence over a detected provider and unknown grants block the gate", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p);
+  s.roles.at(-1)!.botId = catalog.find((c) => c.name === "Captcha.bot")!.id;
+  h.web = false;
+  assert.equal(worksheet(s, h, "gate", date).method, "Manual");
+  h.web = true;
+  s.native!.onboardingKnown = false;
+  assert.match(
+    worksheet(s, h, "gate", date).blockers.join(),
+    /Onboarding grants are unknown/,
+  );
+});
