@@ -262,7 +262,7 @@ export class Visit {
     await this.confirm(digest);
     return { approved: true };
   }
-  async scan(deep: boolean): Promise<Server> {
+  async scan(deep: boolean, labels?: Map<string, string>): Promise<Server> {
     if (!this.verified) {
       await this.confirm("visit");
       this.verified = true;
@@ -308,7 +308,38 @@ export class Visit {
     } catch {
       security.push("AutoMod could not be checked.");
     }
-    const members: { roles: string[]; bot: boolean }[] = [];
+    // Match personal overwrites without storing raw Discord member IDs.
+    const ref = (id: string) =>
+      createHash("sha256")
+        .update(g.id + ":" + id)
+        .digest("hex")
+        .slice(0, 32);
+    for (const room of rooms) {
+      if (!room.permission_overwrites) {
+        room.incomplete = true;
+        room.permission_overwrites = [];
+      }
+      for (const x of room.permission_overwrites)
+        if (x.type === 1) x.id = ref(x.id);
+    }
+    let threads: Server["threads"];
+    try {
+      const result = await this.api(prefix + "/threads/active");
+      threads = result.threads.map((t: any) => ({
+        name: t.name,
+        parent: t.parent_id,
+        private: t.type === 12,
+        locked: !!t.thread_metadata?.locked,
+      }));
+      security.push(
+        "Only active threads are included. Verify archived threads and private membership in Discord.",
+      );
+    } catch {
+      security.push(
+        "Active threads unavailable. Check thread access in Discord.",
+      );
+    }
+    const members: NonNullable<Server["members"]> = [];
     if (deep) {
       let after = "0";
       for (;;) {
@@ -316,8 +347,19 @@ export class Visit {
           prefix + "/members?limit=1000&after=" + after,
         );
         for (const row of rows)
-          if (row.user.id !== botId)
-            members.push({ roles: row.roles, bot: !!row.user.bot });
+          if (row.user.id !== botId) {
+            if (row.user.username)
+              labels?.set(ref(row.user.id), row.user.username);
+            members.push({
+              ref: ref(row.user.id),
+              roles: row.roles,
+              bot: !!row.user.bot,
+              owner: row.user.id === g.owner_id,
+              pending: !!row.pending,
+              timedOut:
+                Date.parse(row.communication_disabled_until) > Date.now(),
+            });
+          }
         if (rows.length < 1000) break;
         const next = rows.at(-1).user.id;
         if (next === after) throw Error("Incomplete member scan");
@@ -330,6 +372,7 @@ export class Visit {
       // This role is recreated with a different ID on every visit.
       roles: g.roles.filter((r: Role) => r.id !== temporaryRole),
       rooms,
+      threads,
       onboarding: !!ob.enabled,
       advanced: ob.mode === 1,
       defaults: ob.default_channel_ids,

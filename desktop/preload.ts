@@ -21,6 +21,8 @@ const allowed = new Set([
   "scan",
   "check",
   "review",
+  "library",
+  "installRules",
 ]);
 contextBridge.exposeInMainWorld("desktop", {
   call: (action: string, ...args: unknown[]) => {

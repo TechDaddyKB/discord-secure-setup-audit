@@ -31,6 +31,7 @@ export function share(
         ...r,
         id: map(r.id),
         purpose: [],
+        sources: undefined,
         name: r.id === s.id ? "@everyone" : names ? r.name : "Role " + i,
       })),
       rooms: s.rooms.map((c, i) => ({

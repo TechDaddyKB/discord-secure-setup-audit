@@ -147,7 +147,10 @@ test("owner confirmation, limited member retention and removal", async () => {
   await assert.rejects(v.scan(false), /Waiting/);
   code = "yes";
   const s = await v.scan(true);
-  assert.deepEqual(s.members, [{ roles: [], bot: false }]);
+  assert.equal(s.members?.length, 1);
+  assert.match(s.members![0].ref!, /^[a-f0-9]{32}$/);
+  assert.doesNotMatch(JSON.stringify(s.members), /private/);
+  assert.deepEqual(s.members![0].roles, []);
   await v.leave();
   assert.ok(left);
 });

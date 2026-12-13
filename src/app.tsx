@@ -1,10 +1,12 @@
+import { Security, Queue, Updates } from "./Security";
+import { report, operations, scope } from "./audits";
+import type { LibraryState } from "./catalog";
 import type { Placement } from "../desktop/discord";
 import { profiles, share, assess } from "./review";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   access,
-  audit,
   changeRule,
   view,
   send,
@@ -56,6 +58,17 @@ function tick(label: string, v: boolean, fn: (v: boolean) => void) {
   );
 }
 function App() {
+  const [memberLabels, showLabels] = useState<Record<string, string>>({});
+  const [library, setLibrary] = useState<LibraryState>();
+  useEffect(() => {
+    api.call("library").then((data) => {
+      setLibrary(data);
+      api
+        .call("library", true)
+        .then(() => api.call("library"))
+        .then(setLibrary);
+    });
+  }, []);
   const [recoveryCode, enterCode] = useState(""),
     [recoveryState, setRecovery] = useState<"offer" | "active" | "later">(
       "offer",
@@ -190,9 +203,12 @@ function App() {
       current = false;
     };
   }, [p, tab]);
-  if (secure === undefined)
+  if (secure === undefined || !library)
     return <main role="status">Checking secure storage…</main>;
+  const lib = library.current;
   function start(x: Project) {
+    if (!x.reports?.length)
+      x.reports = [report(x, x.draft, lib, "Initial audit")];
     rememberOriginal(undefined);
     typePassword("");
     snapshotSet(undefined);
@@ -315,6 +331,11 @@ function App() {
                   if (server.id !== p.base.id)
                     throw Error("This visit belongs to another server.");
                   snapshotSet(server);
+                  edit((x) =>
+                    (x.reports ??= []).push(
+                      report(x, server, lib, "Server scan"),
+                    ),
+                  );
                   go("Compare");
                 } else
                   start({
@@ -323,6 +344,7 @@ function App() {
                     base: server,
                     draft: structuredClone(server),
                   });
+                showLabels(data.labels ?? {});
                 match("");
                 if (!data.connected) resetVisit();
                 say(data.result);
@@ -657,6 +679,11 @@ function App() {
         deep,
         depth,
       )}
+      <p>
+        Choose a deep audit for personal rules or mixed roles. Usernames stay in
+        memory for this project view. Encrypted saves omit member samples unless
+        you opt in.
+      </p>
       {tick(
         "Stay connected after scanning (offline planning recommended)",
         live,
@@ -888,6 +915,8 @@ function App() {
                   api.call("forget");
                   rememberOriginal(undefined);
                   set(undefined);
+                  snapshotSet(undefined);
+                  showLabels({});
                   keep(false);
                   password("");
                   key("");
@@ -911,6 +940,7 @@ function App() {
             <nav>
               {[
                 "Guided",
+                "Security audit",
                 "Visual editor",
                 "Compare",
                 "Membership",
@@ -936,7 +966,11 @@ function App() {
                     These checks are suggestions. A role is only as safe as the
                     people and bots who can hand it out.
                   </p>
-                  {audit(s).map((x, i) => (
+                  <Updates data={library} update={setLibrary} />
+                  <button onClick={() => go("Security audit")}>
+                    Check role purposes and access
+                  </button>
+                  {report(p, s, lib, "Draft").findings.map((x, i) => (
                     <article key={i}>{x}</article>
                   ))}
                   <button
@@ -970,6 +1004,15 @@ function App() {
                 </section>
               </>
             )}
+            {tab === "Security audit" && (
+              <Security
+                labels={memberLabels}
+                p={p}
+                edit={edit}
+                live={snapshot}
+                lib={lib}
+              />
+            )}
             {tab === "Visual editor" && (
               <Editor
                 s={s}
@@ -987,6 +1030,42 @@ function App() {
                   overrides separately. Create a fresh room if the move exposes
                   old conversations.
                 </p>
+                <Queue
+                  p={p}
+                  lib={lib}
+                  live={snapshot}
+                  connected={
+                    connected && !label && !visitMode && !locked && !busy
+                  }
+                  request={(id, ack) =>
+                    visitTask(async () => {
+                      const result = await api.call("review", p, id, ack);
+                      if (result.approved)
+                        edit((x) =>
+                          (x.decisions ??= []).push({
+                            date: new Date().toISOString(),
+                            target: id,
+                            version: lib.version,
+                            summary: [
+                              operations(p, lib).find((r) => r.id === id)
+                                ?.title,
+                              ...scope(p, lib, id, ack, snapshot).notes,
+                            ].join(" · "),
+                          }),
+                        );
+                      say(
+                        result.waiting ??
+                          (result.approved
+                            ? "Review recorded. No server changes."
+                            : result.label
+                              ? "Match " +
+                                result.label +
+                                " in Discord, react with ✅ and review the same item again."
+                              : "Review canceled."),
+                      );
+                    })
+                  }
+                />
                 {preview.map((x, i) => (
                   <article key={i}>{x}</article>
                 ))}
@@ -1002,6 +1081,9 @@ function App() {
                   !label &&
                   !visitMode &&
                   !locked &&
+                  !operations(p, lib, snapshot).some(
+                    (x) => x.blocked.length || x.review.length || x.risk.length,
+                  ) &&
                   preview.length > 0 && (
                     <button
                       disabled={busy}
@@ -1254,34 +1336,9 @@ function Editor({ s, locked, edit, roles, pick }: Props) {
             Add role without extra permissions
           </button>
           <p>
-            Check who can assign each role. Separate self-selected interests
-            from moderation. Confirm the purpose of each role below.
+            Open Security audit to confirm purposes and review who can hand out
+            each role.
           </p>
-          {s.roles.map((r, i) => (
-            <label key={r.id}>
-              {r.name}{" "}
-              <input
-                aria-label={r.name + " purposes"}
-                placeholder={
-                  r.managed
-                    ? "Integration"
-                    : BigInt(r.permissions) & 8n
-                      ? "Administration"
-                      : "Member or interest"
-                }
-                maxLength={140}
-                value={r.purpose.join(",")}
-                onChange={(e) =>
-                  edit(
-                    (x) =>
-                      (x.draft.roles[i].purpose = e.target.value
-                        ? [e.target.value]
-                        : []),
-                  )
-                }
-              />
-            </label>
-          ))}
         </details>
       )}
       <div className="grid">

@@ -1,0 +1,125 @@
+{
+  "payload": {
+    "version": 1,
+    "engine": 1,
+    "changes": "First offline checks for role power, room access and moderation.",
+    "rules": [
+      {
+        "bit": 0,
+        "level": 1,
+        "why": "Invites can bring strangers in. Review invite links."
+      },
+      {
+        "bit": 1,
+        "level": 3,
+        "why": "Can remove people. Limit to moderators."
+      },
+      {
+        "bit": 2,
+        "level": 3,
+        "why": "Can permanently exclude members. Limit to trusted moderators."
+      },
+      {
+        "bit": 3,
+        "level": 4,
+        "why": "Can bypass every private room lock. Reserve for trusted administrators."
+      },
+      {
+        "bit": 4,
+        "level": 3,
+        "why": "Can delete rooms. Limit to room managers."
+      },
+      {
+        "bit": 5,
+        "level": 4,
+        "why": "Can change settings and add apps. Restrict to trusted administrators."
+      },
+      {
+        "bit": 7,
+        "level": 2,
+        "why": "Shows private staff activity. Limit to reviewers."
+      },
+      {
+        "bit": 13,
+        "level": 3,
+        "why": "Can delete other people’s posts. Reserve for moderators."
+      },
+      {
+        "bit": 17,
+        "level": 2,
+        "why": "Mass alerts can disrupt the community. Limit to announcers."
+      },
+      {
+        "bit": 22,
+        "level": 2,
+        "why": "Can silence speakers. Check voice staff."
+      },
+      {
+        "bit": 23,
+        "level": 2,
+        "why": "Can cut off listeners. Check voice staff."
+      },
+      {
+        "bit": 24,
+        "level": 2,
+        "why": "Can move people between calls. Limit to voice staff."
+      },
+      {
+        "bit": 27,
+        "level": 2,
+        "why": "Can rename other people. Check for impersonation."
+      },
+      {
+        "bit": 28,
+        "level": 4,
+        "why": "Can change lower roles or room permissions. Check who can hand out access."
+      },
+      {
+        "bit": 29,
+        "level": 3,
+        "why": "Can create trusted-looking automated posts. Review integrations."
+      },
+      {
+        "bit": 30,
+        "level": 2,
+        "why": "Can replace server emoji. Limit to creators."
+      },
+      {
+        "bit": 33,
+        "level": 2,
+        "why": "Can change events. Limit to hosts."
+      },
+      {
+        "bit": 34,
+        "level": 3,
+        "why": "Can read private threads. Limit to moderators."
+      },
+      {
+        "bit": 40,
+        "level": 3,
+        "why": "Can put people in timeout. Reserve for moderators."
+      },
+      {
+        "bit": 41,
+        "level": 2,
+        "why": "Exposes earnings. Keep with finance staff."
+      },
+      {
+        "bit": 50,
+        "level": 2,
+        "why": "Personal apps can reply publicly. Limit use in shared rooms."
+      },
+      {
+        "bit": 51,
+        "level": 2,
+        "why": "Can highlight misleading posts. Limit to trusted posters."
+      },
+      {
+        "bit": 52,
+        "level": 2,
+        "why": "Can flood a slow room. Check who needs faster posting."
+      }
+    ]
+  },
+  "signature": "OlNF4zOHXNzeZ7YFdY3a7CPlW6dHxGYktGl0d0GNt+MFZwEhMLuNu0gCURp5r+Zk1jHLNFG5YVJ2rkYpIvo/DQ=="
+}

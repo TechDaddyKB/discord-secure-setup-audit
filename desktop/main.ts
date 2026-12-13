@@ -14,6 +14,8 @@ import { client, Visit, cleanupHelp } from "./discord";
 import { project, compare } from "../src/model";
 import { z } from "zod";
 import { Visits, defaults, interval } from "./session";
+import { LibraryStore } from "./library";
+let library: LibraryStore, checking: Promise<unknown>;
 const file = join(__dirname, "index.html");
 let win: BrowserWindow,
   projects: Projects,
@@ -62,6 +64,10 @@ ipcMain.handle("task", async (event, action, ...args) => {
       interrupted: existsSync(marker),
       active: visits.active,
     };
+  if (action === "library") {
+    if (a === true) await checking;
+    return library.state();
+  }
   if (projects.handles(action)) return projects.request(win, action, args);
   if (action === "preview") {
     const { base, draft } = project.parse(a);
@@ -69,25 +75,35 @@ ipcMain.handle("task", async (event, action, ...args) => {
   }
   if (confirming || visits.busy || closing || closeRequested)
     throw Error("Wait for the current operation.");
+  if (action === "installRules")
+    return library.install(z.number().int().parse(a));
   if (action === "leave") return visits.end();
   if (action === "check") return visits.check();
   if (action === "scan") return visits.scan(a === true);
   if (action === "review") {
     confirming = true;
     try {
-      return await visits.review(project.parse(a), async (lines) => {
-        const response = await dialog.showMessageBox(win, {
-          type: "warning",
-          buttons: ["Cancel", "Confirm review"],
-          defaultId: 0,
-          cancelId: 0,
-          message: "Review this proposal only?",
-          detail:
-            "Nothing will be applied. Access to old messages cannot be taken back once read. Prefer a new, empty channel.\n\n" +
-            lines.join("\n"),
-        });
-        return response.response === 1;
-      });
+      return await visits.review(
+        project.parse(a),
+        async (lines) => {
+          const response = await dialog.showMessageBox(win, {
+            type: "warning",
+            buttons: ["Cancel", "Confirm review"],
+            defaultId: 0,
+            cancelId: 0,
+            message: "Review this proposal only?",
+            detail:
+              "Nothing will be applied. Access to old messages cannot be taken back once read. Prefer a new, empty channel.\n\n" +
+              lines.join("\n"),
+          });
+          return response.response === 1;
+        },
+        {
+          lib: library.state().current,
+          id: z.string().optional().parse(b),
+          ack: c === true,
+        },
+      );
     } finally {
       confirming = false;
     }
@@ -137,6 +153,8 @@ ipcMain.handle("task", async (event, action, ...args) => {
 if (!app.requestSingleInstanceLock()) app.quit();
 else
   app.whenReady().then(() => {
+    library = new LibraryStore(join(folder, "security-library.json"), atomic);
+    checking = library.check();
     projects = new Projects(folder);
     visits = new Visits(
       (message, ended) => {

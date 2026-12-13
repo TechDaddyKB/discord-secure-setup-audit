@@ -1,3 +1,6 @@
+import bundled from "../docs/security-library.json";
+import { scope } from "../src/audits";
+import type { Library } from "../src/catalog";
 import { z } from "zod";
 import { Visit, Pending, cleanupHelp } from "./discord";
 import { compare, rules, type Project } from "../src/model";
@@ -51,6 +54,7 @@ export class Visits {
   private ending?: Promise<string>;
   private live = false;
   private scanFinished = false;
+  private snapshot?: Project["base"];
   constructor(
     private notify: (message: string, ending: boolean) => void,
     private flush: () => Promise<void>,
@@ -86,6 +90,7 @@ export class Visits {
     const visit = this.current;
     this.current = undefined;
     this.pendingEnd = false;
+    this.snapshot = undefined;
     this.scanFinished = false;
     this.live = false;
     if (!visit) return "No active visit.";
@@ -121,6 +126,7 @@ export class Visits {
     this.minutes = interval.parse(minutes);
     this.live = connected;
     this.current = visit;
+    this.snapshot = undefined;
     this.scanFinished = false;
     return this.run(async () => {
       const result = await visit.begin();
@@ -156,10 +162,13 @@ export class Visits {
   async scan(deep: boolean) {
     return this.run(async () => {
       const visit = this.current!;
-      const server = await visit.scan(deep);
+      const labels = new Map<string, string>();
+      const server = await visit.scan(deep, labels);
+      this.snapshot = server;
       this.scanFinished = true;
       return {
         server,
+        labels: Object.fromEntries(labels),
         connected: this.live,
         checkOnly: visit.checkOnly,
         result: this.live
@@ -171,7 +180,14 @@ export class Visits {
   async check() {
     return this.run(() => this.current!.check());
   }
-  async review(p: Project, confirm: (lines: string[]) => Promise<boolean>) {
+  async review(
+    p: Project,
+    confirm: (lines: string[]) => Promise<boolean>,
+    request: { lib: Library; id?: string; ack: boolean } = {
+      lib: bundled.payload,
+      ack: false,
+    },
+  ) {
     const visit = this.current;
     if (
       !visit ||
@@ -183,11 +199,20 @@ export class Visits {
       p.draft.id !== visit.guild
     )
       throw Error("This proposal does not belong to a verified review visit.");
-    const lines = compare(p.base, p.draft);
+    const selected = scope(
+      p,
+      request.lib,
+      request.id,
+      request.ack,
+      this.snapshot,
+    );
+    p = selected.plan;
+    const lines = [...selected.notes, ...compare(p.base, p.draft)];
     if (!lines.length) throw Error("No room changes to review.");
     // Make the decision from structured permissions, never from translated
     // preview text or untrusted channel names.
     const sensitive =
+      !!request.id ||
       p.draft.rooms.some((room) => {
         const before = p.base.rooms.find((r) => r.id === room.id);
         if (!before)
@@ -211,7 +236,7 @@ export class Visits {
     return this.run(() =>
       visit.authorize(
         lines.join("\n"),
-        JSON.stringify([p.base, p.draft]),
+        JSON.stringify([p.base, p.draft, request.lib.version, request.id]),
         sensitive,
       ),
     );
