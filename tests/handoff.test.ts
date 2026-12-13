@@ -134,17 +134,21 @@ test("broad powers, duplicate services, hidden entrance, missing spam and bypass
 });
 test("private book escapes input. Checklist and collaborative files omit identities and owner choices", () => {
   const p = example();
-  p.base.name = '<script>alert("x")</script>';
+  p.base.name = '<ScRiPt data-a="&">alert("x")</ScRiPt>';
   p.base.rooms.find((c) => c.name === "welcome")!.id = "222222222222222222";
   p.handoff!.tasks.welcome!.room = "222222222222222222";
   const owner = book(p, false);
-  assert.match(owner, /&lt;script&gt;/);
-  assert.doesNotMatch(owner, /<script>/);
+  assert.ok(
+    owner.includes(
+      "&lt;ScRiPt data-a=&quot;&amp;&quot;&gt;alert(&quot;x&quot;)&lt;/ScRiPt&gt;",
+    ),
+  );
+  assert.ok(!owner.includes(p.base.name));
   assert.match(
     owner,
     /https:\/\/discord.com\/channels\/111111111111111111\/222222222222222222/,
   );
-  assert.doesNotMatch(book(p, true), /\d{16}|Renamed|alert\(|Dyno|script&gt;/);
+  assert.doesNotMatch(book(p, true), /\d{16}|Renamed|alert\(|Dyno|script&gt;/i);
   assert.equal(portable(p).handoff?.web, true);
   p.review = {
     kind: "plan",
