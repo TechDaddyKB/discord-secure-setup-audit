@@ -1,3 +1,6 @@
+import { list } from "./catalog";
+import { access } from "./permissions";
+export { access } from "./permissions";
 import { z } from "zod";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,40}$/);
 const name = z.string().min(1).max(150);
@@ -14,6 +17,7 @@ export const role = z.object({
   permissions: bits,
   position: z.number(),
   managed: z.boolean(),
+  sources: z.array(name).optional(),
   purpose: z.array(name).default([]),
 });
 const room = z.object({
@@ -22,6 +26,7 @@ const room = z.object({
   type: z.number(),
   parent_id: id.nullable(),
   permission_overwrites: z.array(rule),
+  incomplete: z.boolean().optional(),
   policy: z.enum(["ordinary", "entry", "bot"]).default("ordinary"),
 });
 export const server = z.object({
@@ -32,8 +37,22 @@ export const server = z.object({
   onboarding: z.boolean(),
   advanced: z.boolean().default(false),
   defaults: z.array(id).default([]),
+  threads: z
+    .array(
+      z.object({ name, parent: id, private: z.boolean(), locked: z.boolean() }),
+    )
+    .optional(),
   members: z
-    .array(z.object({ roles: z.array(id), bot: z.boolean() }))
+    .array(
+      z.object({
+        ref: id.optional(),
+        owner: z.boolean().optional(),
+        timedOut: z.boolean().optional(),
+        pending: z.boolean().optional(),
+        roles: z.array(id),
+        bot: z.boolean(),
+      }),
+    )
     .optional(),
   coverage: z.string().default("Fictional example"),
   security: z.array(z.string()).default([]),
@@ -43,6 +62,40 @@ export type Room = Server["rooms"][number];
 export type Rule = z.infer<typeof rule>;
 export const project = z
   .object({
+    reports: z
+      .array(
+        z.object({
+          date: name,
+          version: z.number().int(),
+          levels: z.array(z.number().int()),
+          findings: z.array(z.string()),
+          source: name,
+        }),
+      )
+      .optional(),
+    decisions: z
+      .array(
+        z.object({
+          date: name,
+          target: name,
+          version: z.number().int(),
+          summary: z.string(),
+        }),
+      )
+      .optional(),
+    policies: z
+      .array(
+        z.object({
+          id,
+          name,
+          rules: z.array(rule),
+          roles: z.array(z.object({ id, permissions: bits })),
+          template: id.optional(),
+          inherited: z.array(rule).optional(),
+        }),
+      )
+      .optional(),
+    presets: z.array(z.object({ id, name, rules: z.array(rule) })).optional(),
     version: z.literal(1),
     base: server,
     draft: server,
@@ -107,29 +160,6 @@ export const dangers: [bigint, string, string][] = [
   ],
   [6n, "Kick or ban members", "Only trained moderators should remove people."],
 ];
-export function access(s: Server, c: Room, roles: string[], member?: string) {
-  const ids = new Set([s.id, ...roles]);
-  let p = s.roles.reduce(
-    (v, r) => (ids.has(r.id) ? v | BigInt(r.permissions) : v),
-    0n,
-  );
-  if (p & admin) return -1n;
-  const rows = c.permission_overwrites;
-  for (const group of [
-    rows.filter((x) => !x.type && x.id === s.id),
-    rows.filter((x) => !x.type && x.id !== s.id && ids.has(x.id)),
-    rows.filter((x) => x.type === 1 && x.id === member),
-  ]) {
-    let a = 0n,
-      d = 0n;
-    for (const x of group) {
-      a |= BigInt(x.allow);
-      d |= BigInt(x.deny);
-    }
-    p = (p & ~d) | a;
-  }
-  return p & view ? p : 0n;
-}
 export function rules(c: Room) {
   return c.permission_overwrites
     .map((x) => [x.type, x.id, x.allow, x.deny].join(":"))
@@ -165,10 +195,10 @@ export function sync(s: Server, c: Room, cat: Room) {
   c.parent_id = cat.id;
   c.permission_overwrites = structuredClone(cat.permission_overwrites);
 }
-export function audit(s: Server) {
+export function audit(s: Server, checks = dangers) {
   const issues = [...s.security];
   for (const r of s.roles)
-    for (const [mask, label, why] of dangers)
+    for (const [mask, label, why] of checks)
       if (BigInt(r.permissions) & mask)
         issues.push(r.name + " · " + label + ". " + why);
   for (const c of s.rooms) {
@@ -196,7 +226,7 @@ export function audit(s: Server) {
         c.name + " · Individual rules need review before moving anyone.",
       );
     for (const x of c.permission_overwrites)
-      for (const [mask, label, why] of dangers)
+      for (const [mask, label, why] of checks)
         if (mask !== admin && mask & BigInt(x.allow))
           issues.push(
             c.name +
@@ -232,6 +262,17 @@ export function audit(s: Server) {
 }
 export function compare(base: Server, draft: Server) {
   const lines: string[] = [];
+  for (const r of draft.roles) {
+    const old = base.roles.find((x) => x.id === r.id);
+    if (!old || old.permissions !== r.permissions)
+      lines.push(
+        r.name +
+          " · server permissions " +
+          (old ? list(BigInt(old.permissions)) || "none" : "new") +
+          " → " +
+          (list(BigInt(r.permissions)) || "none"),
+      );
+  }
   for (const c of draft.rooms) {
     const old = base.rooms.find((x) => x.id === c.id);
     if (!old) {

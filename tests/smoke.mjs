@@ -22,6 +22,30 @@ try {
       .click();
   await page.getByLabel("Local passphrase").fill("fictional test project");
   await page.getByText("Explore a sample audit").click();
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await button("Security audit").click();
+  await page.getByLabel(/Review every role/).check();
+  await page
+    .getByLabel("Purposes for Member", { exact: false })
+    .fill("Benefits, VIP");
+  await page
+    .locator("form")
+    .filter({ hasText: "Purposes for Member" })
+    .getByRole("button")
+    .click();
+  await page.getByText("Confirmed · Benefits, VIP").waitFor();
+  await button("Who has access").click();
+  await page.getByLabel("Room or category").selectOption({ label: "Staff" });
+  await page.getByText(/Cannot see · Cannot read/).waitFor();
+  await page.getByLabel("Moderator", { exact: true }).check();
+  await page.getByText(/Can see · Can read/).waitFor();
+  await button("Category policies").click();
+  await button("Create shared template from role rules").click();
+  await button("Confirm intended access").click();
+  await page.getByText(/Approved purpose/).waitFor();
+  await button("Audit history").click();
+  await button("Save a draft report").click();
+  await page.getByText(/Draft review · rules v/).waitFor();
   await page.getByText("Visual editor").click();
   page.on("dialog", (d) => d.accept());
   await page

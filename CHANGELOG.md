@@ -6,6 +6,12 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 3 permission audit
+
+- Explain member, role, timeout and thread access. Suggest role purposes, record assignment paths and rehearse splitting trusted powers.
+- Compare intended category access with later visits. Preview selective template updates while preserving room exceptions.
+- Verify independent signed rule updates and keep previous reports. Pause newly high-risk work and its dependencies. Require a fresh, scoped Discord reaction to acknowledge uncertain assignments.
+
 ## Phase 1 desktop architecture
 
 - Package the desktop app for internal checks on Windows, macOS and Linux. Verify the same offline history preview after a full restart.

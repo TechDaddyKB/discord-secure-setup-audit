@@ -172,21 +172,32 @@ test("session proof expires, does not transfer between visits and Check Only rej
 });
 test("sensitive reviews require a new reaction for each plan and never grant a write", async () => {
   const { api, state, visits } = mock();
-  await visits.start(new Visit(api, guild, false), 0, true);
-  state.reacted = "1";
-  await visits.scan(false);
   const p = generate("Fictional", [], "Verified", false, true);
-  await assert.rejects(
-    visits.review(p, async () => true),
-    /does not belong/,
-  );
+  const fixture: Request = async (path, method, body) => {
+    if (path.endsWith("/channels") && path.startsWith("/guilds/"))
+      return structuredClone(p.base.rooms);
+    const result = await api(path, method, body);
+    if (path === "/guilds/" + guild)
+      result.roles = [...p.base.roles, result.roles[1]];
+    return result;
+  };
+  const unrelated = structuredClone(p);
   for (const s of [p.base, p.draft]) {
     s.id = guild;
     s.roles[0].id = guild;
+    s.roles[1].sources = ["Owner"];
+    s.roles[2].sources = ["Staff"];
     for (const c of s.rooms)
       for (const rule of c.permission_overwrites)
         if (rule.id === "everyone") rule.id = guild;
   }
+  await visits.start(new Visit(fixture, guild, false), 0, true);
+  state.reacted = "1";
+  await visits.scan(false);
+  await assert.rejects(
+    visits.review(unrelated, async () => true),
+    /does not belong/,
+  );
   const room = p.draft.rooms.at(-1)!;
   sync(p.draft, room, follows(p.draft, room)!);
   const approve = () => visits.review(p, async () => true);
@@ -307,4 +318,88 @@ test("routine review needs an in-app decision but no second Discord message", as
   });
   assert.equal(state.messages.length, 1);
   await visits.end();
+});
+
+import signedRules from "../docs/security-library.json";
+test("unresolved role grant requires acknowledgment and a fresh Discord reaction tied to that grant", async () => {
+  const { api, state, visits } = mock();
+  await visits.start(new Visit(api, guild, false), 0, true);
+  state.reacted = "1";
+  const result = await visits.scan(false);
+  assert.ok("server" in result);
+  const p = generate("River Club", [], "Private", false);
+  p.mode = "Review";
+  p.base = result.server;
+  p.draft = structuredClone(result.server);
+  const r = p.draft.roles.find((x) => x.id === "mod")!;
+  r.permissions = "4";
+  const request = { lib: signedRules.payload, id: "role:mod", ack: false };
+  const confirm = () => visits.review(p, async () => true, request);
+  await assert.rejects(confirm(), /acknowledge/);
+  assert.equal(state.messages.length, 1);
+  request.ack = true;
+  assert.ok("label" in (await confirm()));
+  assert.match(state.messages[1], /Unknown assignment for Staff/);
+  state.reacted = "2";
+  r.permissions = "2";
+  assert.ok("label" in (await confirm()));
+  assert.ok("waiting" in (await confirm()));
+  state.reacted = "3";
+  assert.deepEqual(await confirm(), { approved: true });
+  assert.ok("label" in (await confirm()));
+  await visits.end();
+});
+test("deep visits match personal rules without exporting usernames, raw IDs or private threads in shared reviews", async () => {
+  const { api, state, visits } = mock();
+  const user = "554433221199887766";
+  const fixture: Request = async (path, method, body) => {
+    if (path.endsWith("/threads/active"))
+      return {
+        threads: [
+          {
+            name: "private-ticket",
+            parent_id: "room",
+            type: 12,
+            thread_metadata: { locked: true },
+          },
+        ],
+      };
+    if (path.includes("/members?"))
+      return [
+        {
+          user: { id: user, username: "fictional-name" },
+          roles: ["mod"],
+          communication_disabled_until: "2099-01-01",
+        },
+      ];
+    if (path.endsWith(guild + "/channels"))
+      return [
+        {
+          name: "private",
+          id: "room",
+          parent_id: null,
+          type: 0,
+          permission_overwrites: [
+            { type: 1, id: user, allow: "1024", deny: "0" },
+          ],
+        },
+      ];
+    return api(path, method, body);
+  };
+  await visits.start(new Visit(fixture, guild), 0, false);
+  state.reacted = "1";
+  const result = await visits.scan(true);
+  assert.ok("server" in result);
+  const s = result.server,
+    m = s.members![0];
+  assert.equal(result.labels[m.ref!], "fictional-name");
+  assert.doesNotMatch(JSON.stringify(s), /fictional-name|554433221199887766/);
+  assert.equal(s.rooms[0].permission_overwrites[0].id, m.ref);
+  assert.ok(m.timedOut && s.threads?.[0].private && s.threads[0].locked);
+  const p = generate("Test", [], "Private", false);
+  const { share } = await import("../src/review");
+  assert.doesNotMatch(
+    JSON.stringify(share({ ...p, base: s, draft: s }, true, true, true)),
+    /private-ticket|fictional-name/,
+  );
 });

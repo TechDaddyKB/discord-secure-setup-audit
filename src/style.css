@@ -171,3 +171,16 @@ th {
   border: 2px solid #ffda94;
   box-shadow: 0 0 24px #071124;
 }
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 1em 0;
+  min-width: 0;
+}
+fieldset label {
+  display: inline-block;
+  margin: 0.5em 1em 0.5em 0;
+}
+summary {
+  color: var(--accent);
+}
