@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import {
   access,
   audit,
-  compare,
   changeRule,
   view,
   send,
@@ -56,6 +55,13 @@ function tick(label: string, v: boolean, fn: (v: boolean) => void) {
   );
 }
 function App() {
+  const [recoveryCode, enterCode] = useState(""),
+    [recoveryState, setRecovery] = useState<"offer" | "active" | "later">(
+      "offer",
+    ),
+    [preview, setPreview] = useState<string[]>([]);
+  const [newPass, typePassword] = useState("");
+  const [original, rememberOriginal] = useState<Project>();
   const [p, set] = useState<Project>(),
     [tab, go] = useState("Guided"),
     [msg, say] = useState(""),
@@ -119,40 +125,75 @@ function App() {
   }, []);
   useEffect(() => {
     if (!p) return;
+    if (p === original && retain === !!p.draft.members) {
+      save("Saved locally · encrypted");
+      return;
+    }
     if ((!secure && !pass) || (pass && pass.length < 12)) {
       save("Unsaved · set a passphrase of at least 12 characters.");
       return;
     }
     save("Saving…");
-    const timer = setTimeout(
-      () =>
-        api
-          .call("save", p, pass, slot, retain)
-          .then(() => {
-            recent(slot);
-            save("Saved locally · encrypted");
-          })
-          .catch(() => save("Save failed. Export a backup before closing.")),
-      350,
-    );
-    return () => clearTimeout(timer);
+    let current = true;
+    api
+      .call("save", p, pass, slot, retain)
+      .then((result) => {
+        if (!current) return;
+        if (result.recovery) setRecovery("active");
+        recent(slot);
+        save("Saved locally · encrypted");
+      })
+      .catch(() => {
+        if (current) save("Save failed. Export a backup before closing.");
+      });
+    return () => {
+      current = false;
+    };
   }, [p, slot, pass, secure, retain]);
   useEffect(() => {
     if (!p) api.call("projects").then(list);
   }, [p]);
+  useEffect(() => {
+    let current = true;
+    setPreview([]);
+    if (tab === "Compare" && p)
+      api
+        .call("preview", p)
+        .then((lines) => {
+          if (current) setPreview(lines);
+        })
+        .catch(() => say("Preview unavailable. Check the draft."));
+    return () => {
+      current = false;
+    };
+  }, [p, tab]);
   if (secure === undefined)
     return <main role="status">Checking secure storage…</main>;
   function start(x: Project) {
+    rememberOriginal(undefined);
+    typePassword("");
+    setRecovery("offer");
+    enterCode("");
+    save("Saving…");
     set(x);
     pick([]);
     id(crypto.randomUUID());
     go("Guided");
     say("");
   }
+  async function resume(uid: string) {
+    const { data, recovery } = await api.call("resume", pass, uid);
+    start(data);
+    rememberOriginal(data);
+    keep(!!data.draft.members);
+    if (recovery) setRecovery("active");
+    id(uid);
+  }
   function edit(fn: (x: Project) => void) {
     if (!p) return;
     const x = structuredClone(p);
     fn(x);
+    rememberOriginal(undefined);
     set(x);
   }
   function toggle(v: string[], k: string) {
@@ -180,6 +221,64 @@ function App() {
       End visit &amp; remove bot
     </button>
   );
+  const recovery = p && saved.startsWith("Saved") && (
+    <section aria-label="Project recovery">
+      {recoveryState === "active" ? (
+        <>
+          <b>Recovery key enabled</b>
+          <p>
+            Back up the encrypted .vault file separately. The recovery key works
+            with this local project, including future saves. Portable exports
+            use their own password.
+          </p>
+          <button onClick={() => api.call("locate", slot)}>
+            Show project file
+          </button>
+        </>
+      ) : (
+        <>
+          <h2>Keep a spare key</h2>
+          <p>
+            We strongly recommend making one recovery key for this project. Save
+            it somewhere separate from your encrypted file, or print it on a
+            trusted printer. Anyone with both can read your project.
+          </p>
+          <p>
+            The key can help if you forget your passphrase or lose access to
+            this computer. It cannot replace a missing file or approve Discord
+            changes. It stays on your device unless you save or print it
+            elsewhere.
+          </p>
+          <div className="row">
+            {(["save", "print"] as const).map((method) => (
+              <button
+                key={method}
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    const ok = await api.call("recovery", slot, method, pass);
+                    if (ok) setRecovery("active");
+                    say(
+                      ok
+                        ? "Recovery enabled. Store your key and file separately."
+                        : "No key created. Try again or skip.",
+                    );
+                  })
+                }
+              >
+                {method === "save" ? "Save recovery key" : "Print recovery key"}
+              </button>
+            ))}
+            {recoveryState === "offer" && (
+              <button disabled={busy} onClick={() => setRecovery("later")}>
+                Skip for now
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
   const files = (
     <details open={!secure || tab === "Project"}>
       <summary>Encrypted projects &amp; backups</summary>
@@ -188,23 +287,74 @@ function App() {
           ? "Your operating system protects local saves. Add a passphrase for extra protection."
           : "Secure system storage unavailable. Enter a local passphrase to save."}{" "}
         Set the local password before starting a project. Keep your passphrase
-        safe. Lost passwords cannot be reset.
+        safe. Only a previously created recovery key can restore a locked local
+        file.
       </p>
       <label>
         Local passphrase{" "}
         <input
           type="password"
-          disabled={!!p}
-          value={pass}
-          onChange={(e) => key(e.target.value)}
+          maxLength={1024}
+          autoComplete="off"
+          disabled={!!p && !saved.startsWith("Unsaved")}
+          value={p ? newPass : pass}
+          onChange={(e) =>
+            p ? typePassword(e.target.value) : key(e.target.value)
+          }
         />
       </label>
+      {p && saved.startsWith("Unsaved") && (
+        <button
+          disabled={newPass.length < 12}
+          onClick={() => {
+            key(newPass);
+            typePassword("");
+          }}
+        >
+          Enable encrypted saving
+        </button>
+      )}
+      {!p && (
+        <details>
+          <summary>Recover a project</summary>
+          <p>
+            Set a new local passphrase above if needed. Enter the TDD2 line from
+            your saved key, then select the matching local .vault file. We open
+            a new copy and leave the original alone.
+          </p>
+          <label>
+            Recovery key{" "}
+            <input
+              type="password"
+              autoComplete="off"
+              value={recoveryCode}
+              onChange={(e) => enterCode(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={
+              busy ||
+              !recoveryCode.trim() ||
+              (!secure && pass.length < 12) ||
+              (!!pass && pass.length < 12)
+            }
+            onClick={() =>
+              run(async () => {
+                const data = await api.call("recover", recoveryCode);
+                if (data) start(data);
+                else say("Recovery canceled.");
+              })
+            }
+          >
+            Choose surviving project file
+          </button>
+        </details>
+      )}
       {!p && last && (
         <button
           onClick={() =>
             run(async () => {
-              start(await api.call("resume", pass, last));
-              id(last);
+              await resume(last);
             })
           }
         >
@@ -223,8 +373,7 @@ function App() {
               <button
                 onClick={() =>
                   run(async () => {
-                    start(await api.call("resume", pass, item.id));
-                    id(item.id);
+                    await resume(item.id);
                   })
                 }
               >
@@ -238,7 +387,10 @@ function App() {
       {tick(
         "Keep sampled member role combinations in encrypted saves and exports",
         retain,
-        keep,
+        (v) => {
+          rememberOriginal(undefined);
+          keep(v);
+        },
       )}
       <label>
         Portable file password{" "}
@@ -574,6 +726,8 @@ function App() {
                   saved.startsWith("Saved") ||
                   confirm("Leave without saving?")
                 ) {
+                  api.call("forget");
+                  rememberOriginal(undefined);
                   set(undefined);
                   keep(false);
                   password("");
@@ -592,6 +746,9 @@ function App() {
               {s.rooms.filter((r) => r.type !== 4).length} rooms
             </p>
             {status}
+            {(tab === "Project" ||
+              (tab === "Guided" && recoveryState === "offer")) &&
+              recovery}
             <nav>
               {[
                 "Guided",
@@ -671,7 +828,7 @@ function App() {
                   overrides separately. Create a fresh room if the move exposes
                   old conversations.
                 </p>
-                {compare(p.base, s).map((x, i) => (
+                {preview.map((x, i) => (
                   <article key={i}>{x}</article>
                 ))}
                 <p>Nothing has been applied to Discord.</p>

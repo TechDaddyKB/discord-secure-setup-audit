@@ -4,10 +4,10 @@ These are internal milestones. Passing a fixture test does not establish Discord
 
 | Phase | Available in source | Remaining before stable |
 | --- | --- | --- |
-| 1 Desktop | Electron, isolated preload, React and TypeScript, local drafts | Packaged sandbox and keychain tests on each OS |
+| 1 Desktop | Electron, isolated preload, React and TypeScript, encrypted drafts, optional recovery keys, three-platform packaged sandbox and keychain checks | Signed installers belong to phase 12 |
 | 2 Temporary visit | Dedicated bot check, owner DM challenge, optional deep scan, idle cleanup and verified leave | Practice server test, interrupted cleanup, role placement recheck and fresh risk-based authorization |
 | 3 Permissions | Role unions, overwrite precedence, hierarchy warnings, category differences, simulated combinations | Individual member outcomes, threads, timeouts, role assignment provenance, linked templates and signed rule updates |
-| 4 Projects | OS protection or passphrase, portable vaults, anonymized review and comments | Recovery keys, expiring member recovery, returned proposals and complete history |
+| 4 Projects | OS protection or passphrase, portable vaults, anonymized review and comments | Expiring member recovery, returned proposals and complete history |
 | 5 Editor | Guided, visual and comparison views, draft role and room creation, basic conflict detection | Scope strategies, drift review UI, role editing and fresh-channel alternative |
 | 6 Templates | Thirteen combinable activity presets and four membership choices | Full module policies, onboarding validation and advanced questionnaire |
 | 7 Execution | No server writes enabled | Verified plan execution, pilot, batches, maintenance kit, selective recovery, migration and setup |

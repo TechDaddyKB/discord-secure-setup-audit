@@ -8,6 +8,7 @@ permissions:
 jobs:
   desktop:
     name: Desktop on ${{ matrix.os }}
+    timeout-minutes: 12
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -28,3 +29,26 @@ jobs:
         run: xvfb-run -a node tests/smoke.mjs
       - if: runner.os != 'Linux'
         run: node tests/smoke.mjs
+      - run: npm run package
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y gnome-keyring dbus-x11
+          # Newer Ubuntu runners restrict unprivileged user namespaces.
+          # Permit Chromium to create its sandbox only for this test executable.
+          if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null) == 1 ]]; then
+            profile="$RUNNER_TEMP/discord-setup.apparmor"
+            cat > "$profile" <<EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile setup-packaged-test "$GITHUB_WORKSPACE/out/packages/Discord Secure Setup Audit-linux-x64/Discord Secure Setup Audit" flags=(unconfined) {
+            userns,
+          }
+          EOF
+            sudo apparmor_parser -a "$profile"
+            trap 'sudo apparmor_parser -R "$profile"' EXIT
+          fi
+          xvfb-run -a bash tests/linux-desktop.sh
+          xvfb-run -a bash tests/linux-desktop.sh --fallback
+      - if: runner.os != 'Linux'
+        run: node tests/packaged.mjs
