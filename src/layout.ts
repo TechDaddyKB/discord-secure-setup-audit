@@ -12,8 +12,8 @@ import {
   type Room,
   type Server,
 } from "./model";
-import { bit, mask, known } from "./catalog";
-import { gaps, resolve } from "./permissions";
+import { bit, mask } from "./catalog";
+import { gaps, resolve, supportedRoom, unfamiliarRole } from "./permissions";
 import { children, effects } from "./policy";
 import {
   buildDraft,
@@ -197,6 +197,7 @@ export function planRoom(
 ): Plan {
   const parent = follows(s, c);
   const invalid =
+    (!supportedRoom(c) ? "Review this special entry in Discord." : undefined) ??
     gaps(s, c)[0] ??
     (parent && !ordinary(parent)
       ? "Keep onboarding and bot rooms with their owner."
@@ -204,7 +205,7 @@ export function planRoom(
         ? "Check this onboarding default in Discord first."
         : c.permission_overwrites.some((x) => x.type)
           ? "Check personal rules before moving this room."
-          : s.roles.some((r) => BigInt(r.permissions) & ~known)
+          : unfamiliarRole(s)
             ? "Update the app to understand unfamiliar permissions."
             : undefined);
   if (invalid)
@@ -258,6 +259,7 @@ export function movable(s: Server, c: Room) {
   const parent = follows(s, c);
   return (
     c.type !== 4 &&
+    supportedRoom(c) &&
     (!parent || ordinary(parent)) &&
     !(s.onboarding && s.defaults.includes(c.id)) &&
     !c.permission_overwrites.some((x) => x.type) &&

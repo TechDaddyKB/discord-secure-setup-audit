@@ -412,6 +412,8 @@ export function observe(p: Project, server: Server) {
     p.defense.tuning = [];
     p.defense.confirmed = [];
   }
+  // Rechecks have their own checkpoint. Keep the original scan internally consistent.
+  if (p.mode === "Check Only") return;
   for (const side of [p.base, p.draft]) {
     side.native = structuredClone(server.native);
     side.security = [...server.security];

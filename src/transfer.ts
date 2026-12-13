@@ -45,6 +45,28 @@ export function checkpoint(p: Project, s: Server, observed = false) {
 export function log(p: Project, event: string) {
   (p.history ??= []).push({ date: new Date().toISOString(), event });
 }
+// A separate local plan can never resume the source visit or import its authority.
+export function offlineDraft(p: Project): Project {
+  if (p.mode !== "Check Only" || p.review || !/^\d{16,21}$/.test(p.base.id))
+    throw Error("Open your Check Only scan first.");
+  const { membership, migration, fallback, profile, notes } = p;
+  const copy = project.parse({
+    version: 1,
+    mode: "Review",
+    base: p.base,
+    draft: structuredClone(p.base),
+    membership,
+    migration,
+    fallback,
+    profile,
+    notes,
+    messages: [],
+    comments: "",
+  });
+  checkpoint(copy, copy.base, true);
+  log(copy, "Started a separate draft from the saved Check Only baseline");
+  return copy;
+}
 export function portable(p: Project, members = false, backups = false) {
   if (p.review) throw Error("Return the offline review instead.");
   const x = project.parse(p);

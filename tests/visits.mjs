@@ -74,6 +74,10 @@ async function fictional(app) {
             },
           ],
         });
+      if (path.endsWith("/integrations"))
+        return Response.json([
+          { id: "123456789012345678", type: "twitch", enabled: true },
+        ]);
       if (path.endsWith("/members"))
         return Response.json([
           {
@@ -159,6 +163,11 @@ export async function visits(app, page, backup) {
   await page.getByText(/Bot removal verified/).waitFor();
   await page.getByRole("heading", { name: "River Club" }).waitFor();
   await page.getByText(/Saved locally/).waitFor();
+  await page.getByRole("button", { name: "Protections", exact: true }).click();
+  await page.getByText("What the scan found").waitFor();
+  await page.getByText("Integrations and webhook destinations").click();
+  await page.getByText("Integrations · 1", { exact: true }).waitFor();
+  await auditScreen(page, "Check Only findings");
   assert.equal((await status()).minutes, 2);
   assert.equal((await status()).active, false);
   assert.equal((await status()).interrupted, false);

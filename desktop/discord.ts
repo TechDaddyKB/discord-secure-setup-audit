@@ -146,6 +146,9 @@ export class Visit {
       (this.deep
         ? "Deep audit. Read settings, roles, member names, IDs and role assignments. "
         : "Read server settings and roles only. ") +
+      (this.checkOnly
+        ? "Check Only includes integration and webhook metadata and channel age settings. "
+        : "") +
       (this.undo
         ? "Save an encrypted undo snapshot of human member IDs and roles for " +
           this.undo.days +
@@ -396,6 +399,7 @@ export class Visit {
       g,
       ob,
       !security.includes("Onboarding status unknown. Check in Discord."),
+      this.checkOnly ? { botId, rooms } : undefined,
     );
     if (native.rules) {
       const rules = native.rules;

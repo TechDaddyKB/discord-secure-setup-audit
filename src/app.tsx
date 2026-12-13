@@ -12,7 +12,7 @@ import type { LibraryState } from "./catalog";
 import type { Placement } from "../desktop/discord";
 
 import { Files } from "./Files";
-import { checkpoint, log, track } from "./transfer";
+import { checkpoint, log, track, offlineDraft } from "./transfer";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Project, Server } from "./model";
@@ -655,9 +655,12 @@ function App() {
       <h2>Check permissions</h2>
       <p className="warn">
         Internal testing only. Administrator can see private rooms and change
-        the whole server, even in Check Only. Scans include AutoMod settings and
-        invite and webhook counts. Codes and webhook credentials are discarded.
-        Use a dedicated bot you created, in one practice server only.
+        the whole server, even in Check Only. Check Only also reads integration
+        and webhook metadata, channel positions and age flags. Scans include
+        AutoMod settings and invite and webhook counts. Codes and webhook
+        credentials are discarded. Use your dedicated bot in one server at a
+        time. Start on a practice server. Use Check Only for an approved
+        community audit.
       </p>
       <details>
         <summary>How to prepare your bot</summary>
@@ -868,7 +871,7 @@ function App() {
       <header>
         <img src="tdd-head.png" width="42" alt="Tech Daddy Digital" />
         <strong>Discord Secure Setup &amp; Audit</strong>
-        <small>Internal build · Practice servers only</small>
+        <small>Internal build · Use a practice server first</small>
         <details className="quick-help">
           <summary>Help and shortcuts</summary>
           <h2>When do I change Discord?</h2>
@@ -1084,6 +1087,44 @@ function App() {
                   </details>
                 )}
                 <Guided p={p} edit={edit} go={go} />
+                {locked && !p.review && (
+                  <article>
+                    <h3>Plan without changing Discord</h3>
+                    <p>
+                      Open Protections to check your results. Save a full
+                      recovery backup under Project first. This makes a separate
+                      Review project from the original scan, your membership
+                      choices and owner notes. No undo records, approvals or
+                      later scans carry over. Real changes require a fresh
+                      migration visit.
+                    </p>
+                    <button
+                      disabled={
+                        busy ||
+                        connected ||
+                        interrupted ||
+                        !saved.startsWith("Saved")
+                      }
+                      onClick={() => {
+                        const copy = offlineDraft(p);
+                        resetVisit();
+                        only(true);
+                        stay(false);
+                        depth(false);
+                        record(false);
+                        showLabels({});
+                        password("");
+                        propose(undefined);
+                        start(copy);
+                        say(
+                          "Separate offline draft. The original Check Only project stays in Projects.",
+                        );
+                      }}
+                    >
+                      Create separate offline draft
+                    </button>
+                  </article>
+                )}
                 <Updates
                   connected={connected}
                   data={library}

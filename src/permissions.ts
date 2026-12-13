@@ -4,6 +4,14 @@ export type Member = NonNullable<Server["members"]>[number];
 export type Role = Server["roles"][number];
 const view = bit(10),
   send = bit(11);
+export const supportedRoom = (c: Room) =>
+  [0, 2, 4, 5, 13, 15, 16].includes(c.type);
+// Planning only. Live preflight separately checks the original role and drift.
+export const unfamiliarRole = (s: Server) =>
+  s.roles.some((r) => {
+    const extra = BigInt(r.permissions) & ~known;
+    return extra !== 0n && !(r.id === s.id && extra === bit(47));
+  });
 export function gaps(s: Server, c: Room) {
   const seen = new Set<string>(),
     missing: string[] = [];

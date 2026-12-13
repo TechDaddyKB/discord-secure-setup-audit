@@ -1,4 +1,5 @@
 import test from "node:test";
+import { offlineDraft } from "../src/transfer";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -293,4 +294,26 @@ test("a policy suggestion stays pending and linked until the owner confirms it",
   assert.equal(next.proposedPolicies![0].template, "template");
   assert.deepEqual(next.policies, p.policies);
   assert.deepEqual(next.draft, p.draft);
+});
+
+test("An offline draft uses a separate copy of the baseline and leaves authority and shared work behind", () => {
+  const p = sample();
+  p.mode = "Check Only";
+  p.draft.name = "Changed after scan";
+  const copy = offlineDraft(p);
+  assert.equal(copy.mode, "Review");
+  assert.equal(copy.draft.name, p.base.name);
+  assert.equal(copy.notes, p.notes);
+  assert.deepEqual(copy.messages, []);
+  assert.equal(copy.decisions, undefined);
+  assert.equal(copy.sent, undefined);
+  assert.equal(copy.policies, undefined);
+  assert.equal(copy.backups?.[0].settings.members, undefined);
+  copy.draft.roles[0].name = "other";
+  assert.notEqual(copy.base.roles[0].name, "other");
+  assert.notEqual(p.base.roles[0].name, "other");
+  assert.throws(() => offlineDraft(copy));
+  assert.throws(() =>
+    offlineDraft({ ...p, review: prepare(p, privacy(), lib).packet.review }),
+  );
 });

@@ -1,3 +1,4 @@
+import { Baseline } from "./Baseline";
 import React, { useState } from "react";
 import { onboardingStatus, type Project, type Server } from "./model";
 import { known, mask, list } from "./catalog";
@@ -254,6 +255,7 @@ export function Protections({
     <section className="planner protections">
       <b>DISCORD SAFETY · OWNER CHECKLIST</b>
       <h2>Review your protections</h2>
+      {locked && !p.review && <Baseline server={s} />}
       <p>
         {sample
           ? "Fictional example. Try the Club reminders rule below. No Discord connection or changes."

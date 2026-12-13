@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Check Only shows estimated history access, sync risks, age flags and service destinations. Create a separate offline draft and compare category audiences without changing the original audit. Special Discord entries stay out of guided moves.
+
 A visit now spells out what the bot may read and how long an optional undo copy lasts. The app refuses a broader scan without a new visit. It records an interrupted start before contacting Discord and discards previews on departure. Security rule installation waits for unfinished migrations. See [visit checks](docs/visit.html) and [recovery](docs/migration.html).
 
 Added a first-time owner rehearsal, keyboard zoom, clearer focus and status feedback, before and after access for a single text room, and a fictional help room for newcomers with DMs off. Human testing is optional. First-time comprehension and assistive technology use remain unverified. Review the [layout guide](docs/layout.html) for recovery steps.
