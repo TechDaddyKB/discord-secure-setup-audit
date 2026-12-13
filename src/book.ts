@@ -1,6 +1,13 @@
 import { choices, path, roleLabel, rows, source } from "./handoff";
 import type { Project } from "./model";
-import { identity, jobs, keys, reviewed, stale } from "./services";
+import {
+  identity,
+  jobs,
+  keys,
+  reviewed,
+  stale,
+  ticketChecks,
+} from "./services";
 const escape = (x: string) =>
   x
     .replaceAll("&", "&amp;")
@@ -98,6 +105,13 @@ export function book(p: Project, shared: boolean) {
                   ? '<a href="' + provider.policy + '">Privacy</a>'
                   : "")
               : "Review expired.")
+          : "") +
+        (r.j === "tickets" && r.method === "Installed"
+          ? "<ol>" +
+            Object.values(ticketChecks)
+              .map((step) => "<li>" + escape(step) + "</li>")
+              .join("") +
+            "</ol>"
           : "") +
         (r.steps ? "<p>" + escape(r.steps) + "</p>" : "") +
         "<ul>" +

@@ -602,7 +602,7 @@ export async function botGuide(app, page) {
   assert.match(await summary.innerText(), /Discord AutoMod · Prepared/);
   assert.match(await summary.innerText(), /Dyno · installed/);
   const current =
-    Date.now() >= Date.parse("2026-12-12") &&
+    Date.now() >= Date.parse("2026-12-13") &&
     Date.now() < Date.parse("2027-03-12");
   assert.match(
     await summary.innerText(),
@@ -621,7 +621,10 @@ export async function botGuide(app, page) {
   await card.getByLabel(/How to handle/).selectOption("Research");
   await card.getByLabel(/Compare providers/).selectOption("ProBot");
   await card.getByText("Setup, member test and removal").click();
-  if (current) await card.getByText(/Under member join messages/).waitFor();
+  if (current) {
+    await card.getByText(/Under member join messages/).waitFor();
+    assert.match(await card.innerText(),/Research Only · Reviewed .*Way back/);
+  }
   assert.match(await summary.innerText(), /Evaluate ProBot/);
   assert.ok(await card.getByLabel(/I confirmed the helper left/).isDisabled());
   await page.getByText(/Saved locally/).waitFor();

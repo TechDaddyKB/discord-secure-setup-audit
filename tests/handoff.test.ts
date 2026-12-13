@@ -2,7 +2,13 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { generate } from "../src/templates";
-import { catalog, stale } from "../src/services";
+import {
+  catalog,
+  stale,
+  ticketKeys,
+  ticketChecks,
+  reviewed,
+} from "../src/services";
 import { book } from "../src/book";
 import { choices, mapping, source, worksheet } from "../src/handoff";
 import { project, changeRule } from "../src/model";
@@ -233,6 +239,14 @@ test("Every candidate has an explicit, job-specific research path with expiry an
     assert.equal(result.prepared, false);
     assert.ok(result.steps?.includes(c.steps), c.name);
     assert.ok(result.steps?.includes(c.evidence), c.name);
+    const recipe = page
+      .split("<summary>" + c.name + " · ")[1]
+      ?.split("</details>")[0];
+    assert.ok(recipe?.startsWith(c.rating + "</summary>"), c.name);
+    for (const value of [reviewed, c.limit, c.rollback, c.evidence])
+      assert.ok(recipe.includes(value), c.name + " " + value);
+    assert.ok(result.steps?.includes(c.rating));
+    assert.ok(result.steps?.includes(c.rollback));
     for (const value of [
       c.steps,
       c.evidence,
@@ -324,6 +338,22 @@ test("Public help and private ticket mapping remain independent, including in th
     /misplaced tickets.*closed-0002/,
   );
 
+  const report = () => worksheet(s, h, "tickets", date).notes.join(" ");
+  assert.doesNotMatch(report(), /owner report · Passed/);
+  for (const key of ticketKeys) {
+    assert.ok(
+      readFileSync("docs/providers.html", "utf8")
+        .replace(/\s+/g, " ")
+        .includes(ticketChecks[key]),
+    );
+    task.ticketChecks = ticketKeys.filter((k) => k !== key);
+    task.ticketChecks.push(task.ticketChecks[0]);
+    assert.doesNotMatch(report(), /owner report · Passed/);
+  }
+  task.ticketChecks = [...ticketKeys];
+  task.ticketResult = "Failed";
+  assert.match(report(), /owner report · Failed/);
+  delete task.ticketResult;
   assert.match(
     worksheet(s, h, "tickets", date).notes.join(" "),
     /owner report · Passed/,
@@ -331,6 +361,7 @@ test("Public help and private ticket mapping remain independent, including in th
   assert.equal(worksheet(s, h, "tickets", date).prepared, false);
   checkpoint(p, s, true);
   assert.equal(task.ticketResult, undefined);
+  assert.equal(task.ticketChecks, undefined);
   changeRule(cat, s.id, mask(10), "Allow");
   assert.equal(worksheet(s, h, "tickets", date).canRecordTicket, false);
   assert.match(

@@ -57,7 +57,7 @@ export const jobs = {
 } as const;
 export type Job = keyof typeof jobs;
 export const keys = Object.keys(jobs) as Job[];
-export const reviewed = "2026-12-12";
+export const reviewed = "2026-12-13";
 export function stale(now = new Date()) {
   return (
     now.getTime() >= Date.parse("2027-03-12") ||
@@ -73,11 +73,26 @@ type Provider = {
   // Discord role tags identify the bot user. Older apps can have a different OAuth ID.
   id?: string;
   applicationId?: string;
-  practiced?: boolean;
+  rating: "Tested" | "Partially Tested" | "Research Only" | "Not Recommended";
+  limit: string;
+  rollback: string;
   steps: string;
   evidence: string;
   policy?: string;
 };
+export function practice(c: Provider) {
+  return (
+    c.rating +
+    " · Reviewed " +
+    reviewed +
+    ". " +
+    c.evidence +
+    " " +
+    c.limit +
+    " Way back · " +
+    c.rollback
+  );
+}
 export function identity(c: Provider) {
   return (
     (c.id ? "Bot user ID " + c.id : "Bot identity unconfirmed") +
@@ -89,7 +104,10 @@ export function identity(c: Provider) {
 export const catalog: Provider[] = [
   {
     name: "Dyno",
-    practiced: true,
+    rating: "Tested",
+    limit:
+      "One public text greeting with DMs off. Recheck duplicate greetings and role grants after changes.",
+    rollback: "Turn off Welcome and leave a permanent welcome post.",
     evidence:
       "One greeting reached a practice member with DMs off. Only this path was observed.",
     id: "155149108183695360",
@@ -105,6 +123,11 @@ export const catalog: Provider[] = [
   },
   {
     name: "Captcha.bot",
+    rating: "Partially Tested",
+    limit:
+      "No completed human check or verified role delivery. With DMs off, try cancel, failure and expiry. Each must leave access unchanged. A human must test success and verify just the entry role.",
+    rollback:
+      "Offer staff approval in the entry room first. Disable the panel and revoke unused dashboard access.",
     evidence:
       "In practice, /verify privately told a member that setup was missing. We stopped at a dashboard request for membership information across servers and permission to update connection details. No challenge or role delivery was tested.",
     id: "512333785338216465",
@@ -119,7 +142,11 @@ export const catalog: Provider[] = [
   },
   {
     name: "Carl-bot",
-    practiced: true,
+    rating: "Tested",
+    limit:
+      "One reversible badge only. Check other menus and commands cannot grant Member or staff.",
+    rollback:
+      "Remove the badge mapping. Check existing holders and handle optional badges by hand.",
     evidence:
       "A regular practice member added and removed one harmless badge. Gated chat and staff alerts stayed hidden. We declined Kick Members, Ban Members, server management and mass mentions.",
     applicationId: "235148962103951360",
@@ -135,6 +162,10 @@ export const catalog: Provider[] = [
   },
   {
     name: "MEE6",
+    rating: "Research Only",
+    limit:
+      "Login only. Check the live price and renewal before choosing text greetings.",
+    rollback: "Disable Welcome & Goodbye greetings and pin a welcome post.",
     evidence:
       "Add to Discord started with a login link. Confirm the actual bot invitation separately before granting anything.",
     policy: "https://mee6.xyz/privacy.html",
@@ -148,6 +179,10 @@ export const catalog: Provider[] = [
   },
   {
     name: "ProBot",
+    rating: "Research Only",
+    limit:
+      "No delivery check. Custom welcome images are premium. Confirm text pricing before setup.",
+    rollback: "Turn off join messages and leave a fixed welcome post.",
     evidence:
       "The Add to Discord link led to the Premium path during review. Verify the actual bot invitation and price before continuing.",
     steps:
@@ -162,6 +197,11 @@ export const catalog: Provider[] = [
   },
   {
     name: "Double Counter",
+    rating: "Not Recommended",
+    limit:
+      "No limited installation verified. Shared connections need a human appeal path.",
+    rollback:
+      "Restore staff approval, stop the automatic check and review retained account data.",
     evidence:
       "The public invite requested Administrator. Decline it. Keep staff approval.",
     applicationId: "703886990948565003",
@@ -176,6 +216,11 @@ export const catalog: Provider[] = [
   },
   {
     name: "Wick",
+    rating: "Not Recommended",
+    limit:
+      "No narrow check verified. Quarantine could conflict with entry roles.",
+    rollback:
+      "Switch to staff approval and review any quarantined members before retiring the check.",
     evidence:
       "The public invite requested Administrator. Decline it for this job.",
     applicationId: "536991182035746816",
@@ -190,6 +235,11 @@ export const catalog: Provider[] = [
   },
   {
     name: "Ticket Tool",
+    rating: "Partially Tested",
+    limit:
+      "No two-member privacy sign-off. Check fresh rooms, misplaced tickets and repaired rooms separately.",
+    rollback:
+      "Pause the panel. Restrict old rooms and transcripts individually. Offer private staff contact.",
     applicationId: "557628352828014614",
     policy: "https://tickettool.xyz/privacy-policy",
     evidence:
@@ -204,6 +254,9 @@ export const catalog: Provider[] = [
   },
   {
     name: "Iris",
+    rating: "Not Recommended",
+    limit: "No private log delivery verified without punishment powers.",
+    rollback: "Disable Honeypot and close posting. Use private staff reports.",
     evidence:
       "Discord offered Kick Members, Ban Members and Moderate Members. Leave this off for alert-only use unless those powers can be removed.",
     applicationId: "1464611588442030196",
@@ -218,6 +271,9 @@ export const catalog: Provider[] = [
   },
   {
     name: "Garita",
+    rating: "Not Recommended",
+    limit: "Observation was simulated only. No private Discord alert verified.",
+    rollback: "Disarm the trap and close posting. Use private staff reports.",
     evidence:
       "The public browser simulator logged the observation with zero softbans. The Discord invitation still asked for Ban Members, Kick Members and Manage Webhooks. Decline those powers.",
     applicationId: "1565150711870783618",
@@ -232,6 +288,11 @@ export const catalog: Provider[] = [
   },
   {
     name: "YAGPDB",
+    rating: "Research Only",
+    limit:
+      "Login only. Check menu limits and the current price before authorizing.",
+    rollback:
+      "Disable the role menu and related commands. Use Discord interest questions or staff.",
     evidence:
       "Add to server led to sign-in. Confirm the actual invitation separately. Check for custom commands assigning the same role.",
     steps:
@@ -245,6 +306,9 @@ export const catalog: Provider[] = [
   },
   {
     name: "Sapphire",
+    rating: "Not Recommended",
+    limit: "No limited badge installation verified.",
+    rollback: "Disable the button and use Discord interest questions or staff.",
     evidence:
       "Discord showed Administrator, server management, webhooks and moderation selected. Decline the default invitation for a badge.",
     applicationId: "678344927997853742",
@@ -259,6 +323,9 @@ export const catalog: Provider[] = [
   },
   {
     name: "Statbot",
+    rating: "Not Recommended",
+    limit: "No limited installation or private exclusions verified.",
+    rollback: "Stop tracking, request deletion and use a manual total.",
     evidence:
       "The public invite requested Administrator. Decline it. Collection can begin on join.",
     applicationId: "491769129318088714",
@@ -273,6 +340,11 @@ export const catalog: Provider[] = [
   },
   {
     name: "ServerStats",
+    rating: "Research Only",
+    limit:
+      "No live counter test. Error logs may include command arguments and IDs. Backups can last 30 days.",
+    rollback:
+      "Retire only the test counter and confirm deletion. Use a private manual total.",
     evidence:
       "Discord requested Manage Channels, Connect and Attach Files. Check why each is needed and isolate the counter area before considering setup.",
     applicationId: "458276816071950337",
@@ -287,6 +359,10 @@ export const catalog: Provider[] = [
   },
   {
     name: "Disboard",
+    rating: "Research Only",
+    limit: "No listing published or public join tested.",
+    rollback:
+      "Unlist, revoke the listing invite and return to private invitations.",
     evidence:
       "Public discovery is optional. Verify the invitation and listing owner before sharing anything.",
     steps:
@@ -299,6 +375,21 @@ export const catalog: Provider[] = [
       "Review invite creation and join tracking. Skip public listings for private servers.",
   },
 ];
+export const ticketChecks = {
+  people:
+    "Two different ordinary members and a designated helper took part. No owner or administrator stood in.",
+  placement:
+    "After the setup bot left, both members made fresh tickets in the intended private category.",
+  first: "Member A could post in A and could not open B by direct link.",
+  second: "Member B could post in B and could not open A by direct link.",
+  support:
+    "The assigned helper could open both tickets. Unassigned staff had no unexpected access.",
+  closed:
+    "After closing, both members tried both links and saw neither room. Only intended archive readers kept access.",
+} as const;
+export const ticketKeys = Object.keys(
+  ticketChecks,
+) as (keyof typeof ticketChecks)[];
 const id = z.string().regex(/^[\w-]{1,40}$/);
 export const options = z.object({
   method: z
@@ -313,6 +404,7 @@ export const options = z.object({
   confirmed: z.boolean().optional(),
   duplicate: z.boolean().optional(),
   configured: z.string().max(320).optional(),
+  ticketChecks: z.array(z.enum(ticketKeys)).max(ticketKeys.length).optional(),
   ticketResult: z.enum(["Passed", "Failed"]).optional(),
   tested: z.string().max(320).optional(),
 });

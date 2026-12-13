@@ -12,6 +12,9 @@ import {
 } from "./handoff";
 import {
   catalog,
+  practice,
+  ticketKeys,
+  ticketChecks,
   identity,
   jobs,
   keys,
@@ -85,6 +88,7 @@ export function JobChoices({
                     delete t.configured;
                     delete t.tested;
                     delete t.ticketResult;
+                    delete t.ticketChecks;
                   }
                 })
               }
@@ -112,6 +116,7 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
         task,
         {
           ticketResult: undefined,
+          ticketChecks: undefined,
           confirmed: false,
           configured: undefined,
           tested: undefined,
@@ -323,28 +328,47 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                 </div>
               )}
               {j === "tickets" && r.method === "Installed" && (
-                <label>
-                  New ticket test after the helper leaves
-                  <select
-                    disabled={connected || !r.canRecordTicket}
-                    value={r.canRecordTicket ? (t.ticketResult ?? "") : ""}
-                    onChange={(e) =>
-                      patch(j, {
-                        ticketResult: (e.target.value ||
-                          undefined) as typeof t.ticketResult,
-                      })
-                    }
-                  >
-                    <option value="">Not checked</option>
-                    <option value="Passed">
-                      Two members checked separate tickets, including after
-                      closure
-                    </option>
-                    <option value="Failed">
-                      Someone saw the wrong ticket. Close intake.
-                    </option>
-                  </select>
-                </label>
+                <fieldset disabled={connected || !r.canRecordTicket}>
+                  <legend>New ticket test after the setup bot leaves</legend>
+                  <p>
+                    Use harmless text. Check every step by direct link. This
+                    report covers fresh tickets only.
+                  </p>
+                  {ticketKeys.map((k) => (
+                    <label key={k}>
+                      <input
+                        type="checkbox"
+                        disabled={t.ticketResult === "Failed"}
+                        checked={
+                          r.canRecordTicket && !!t.ticketChecks?.includes(k)
+                        }
+                        onChange={(e) => {
+                          const next = new Set(t.ticketChecks);
+                          if (e.target.checked) next.add(k);
+                          else next.delete(k);
+                          patch(j, {
+                            ticketChecks: [...next],
+                            confirmed: t.confirmed,
+                          });
+                        }}
+                      />
+                      {ticketChecks[k]}
+                    </label>
+                  ))}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={r.canRecordTicket && t.ticketResult === "Failed"}
+                      onChange={(e) =>
+                        patch(j, {
+                          ticketResult: e.target.checked ? "Failed" : undefined,
+                        })
+                      }
+                    />
+                    A check failed. Close intake. Clear this after repair to
+                    start a fresh test.
+                  </label>
+                </fieldset>
               )}
               {r.blockers.map((x) => (
                 <p key={x}>
@@ -472,7 +496,7 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
           </button>
         </div>
         <details>
-          <summary>Compare 15 candidates · research only</summary>
+          <summary>Compare 15 candidates · practice results and limits</summary>
           <p>
             Reviewed {reviewed} by Tech Daddy Digital.{" "}
             {stale()
@@ -488,7 +512,7 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                 {c.name} · {jobs[c.job][0]}
               </h3>
               <p>
-                {c.cost} {c.review} {!stale() && c.evidence}
+                {c.cost} {c.review} {!stale() && practice(c)}
               </p>
               <p>
                 {identity(c)} · {!stale() && c.site}

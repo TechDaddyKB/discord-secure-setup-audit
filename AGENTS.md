@@ -29,3 +29,5 @@ This is a Tech Daddy Digital desktop companion for first-time Discord owners. Ke
 - Phase 11 runs axe only against isolated fictional profiles in the packaged suite. Review incomplete checks separately. Distinguish automated keyboard and screen-reader output from human testing. Keep private practice results outside Git. Record invitation, simulation, setup and member outcomes separately. A ticket success notice alone cannot establish privacy or correct placement.
 
 - Phase 11.1 keeps the unknown everyone bit 47 pinned during room-only review. Never drop it or relax other unknown permission checks. Reversing staff visibility requires proof of the exact prior private audience and unchanged live state. Run the interrupted 40-room, fresh membership, negative undo and encrypted reopen tests. Never commit practice data.
+
+- Phase 11.2 rates only the exact provider job observed. Keep app, private book and public recipes aligned with tests/handoff.test.ts. Never promote simulations or owner reports to live evidence. Recheck separate ticket authors, helper and closure after changes.

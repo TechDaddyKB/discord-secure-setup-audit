@@ -12,6 +12,10 @@ The room planner flags an unchanged @everyone bit 47 for review while preserving
 
 Run the full suite for the 40-room interrupted migration, encrypted restart, membership and recovery cases. The resident-service test models a separate provider updating roles. It cannot certify a real provider.
 
+## Provider checks
+
+Read the [15 dated recipes](docs/providers.html). Tested covers the named action only. Keep staff help available for partial checks. Run `npm test` to compare the recipes with the app and check fictional ticket access. Test two different ordinary accounts and one assigned helper by direct link before and after closing. Check older misplaced rooms independently. A previous single pass report needs a fresh checklist.
+
 ## Internal acceptance
 
 The packaged suite walks all nine sample views with the keyboard, checks visible focus and selected states, and runs axe on those views, Projects, the security preview and emergency recovery. Review every “Manual checks” line, especially contrast. Automated checks cannot confirm that the instructions make sense or that a screen reader announces the right change. Use only a fictional profile for accessibility logs. The permission suite compares detailed and batch calculations for 10,000 fictional members in one room. It does not measure a full server migration.
