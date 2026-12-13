@@ -2,7 +2,9 @@ import { Security, Queue, Updates } from "./Security";
 import { report, operations, scope } from "./audits";
 import type { LibraryState } from "./catalog";
 import type { Placement } from "../desktop/discord";
-import { profiles, share, assess } from "./review";
+import { assess } from "./review";
+import { Files } from "./Files";
+import { checkpoint, log, track } from "./transfer";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -107,10 +109,7 @@ function App() {
     [remember, persist] = useState(false),
     [check, only] = useState(true),
     [consent, agree] = useState(false);
-  const [profile, profileSet] = useState(profiles[0]),
-    [names, showNames] = useState(true),
-    [rooms, showRooms] = useState(false),
-    [counts, showCounts] = useState(false);
+  const [capture, record] = useState(false);
   const [roles, pick] = useState<string[]>([]),
     [busy, wait] = useState(false);
   async function run(fn: () => Promise<void>) {
@@ -206,7 +205,11 @@ function App() {
   if (secure === undefined || !library)
     return <main role="status">Checking secure storage…</main>;
   const lib = library.current;
-  function start(x: Project) {
+  function start(x: Project, uid = crypto.randomUUID() as string) {
+    if (!x.review && !x.backups && !x.history) {
+      checkpoint(x, x.base);
+      log(x, "Started project");
+    }
     if (!x.reports?.length)
       x.reports = [report(x, x.draft, lib, "Initial audit")];
     rememberOriginal(undefined);
@@ -217,7 +220,7 @@ function App() {
     save("Saving…");
     set(x);
     pick([]);
-    id(crypto.randomUUID());
+    id(uid);
     go("Guided");
     say("");
   }
@@ -233,6 +236,7 @@ function App() {
     if (!p) return;
     const x = structuredClone(p);
     fn(x);
+    track(p, x);
     rememberOriginal(undefined);
     say("");
     set(x);
@@ -321,7 +325,13 @@ function App() {
             disabled={busy}
             onClick={() =>
               visitTask(async () => {
-                const data = await api.call("scan", deep);
+                const slotId = p ? slot : crypto.randomUUID();
+                const data = await api.call(
+                  "scan",
+                  deep,
+                  deep && capture ? slotId : undefined,
+                  p?.retention ?? 30,
+                );
                 if (data.waiting) {
                   say(data.waiting);
                   return;
@@ -331,19 +341,30 @@ function App() {
                   if (server.id !== p.base.id)
                     throw Error("This visit belongs to another server.");
                   snapshotSet(server);
-                  edit((x) =>
+                  edit((x) => {
+                    checkpoint(x, server);
+                    log(x, "Saved configuration after visit");
                     (x.reports ??= []).push(
                       report(x, server, lib, "Server scan"),
-                    ),
-                  );
+                    );
+                  });
                   go("Compare");
                 } else
-                  start({
-                    ...generate(server.name, [], "Verified", server.onboarding),
-                    mode: data.checkOnly ? "Check Only" : "Review",
-                    base: server,
-                    draft: structuredClone(server),
-                  });
+                  start(
+                    {
+                      ...generate(
+                        server.name,
+                        [],
+                        "Verified",
+                        server.onboarding,
+                      ),
+                      mode: data.checkOnly ? "Check Only" : "Review",
+                      base: server,
+                      draft: structuredClone(server),
+                    },
+                    slotId,
+                  );
+                record(false);
                 showLabels(data.labels ?? {});
                 match("");
                 if (!data.connected) resetVisit();
@@ -520,14 +541,15 @@ function App() {
           ))}
         </details>
       )}
-      {tick(
-        "Keep sampled member role combinations in encrypted saves and exports",
-        retain,
-        (v) => {
-          rememberOriginal(undefined);
-          keep(v);
-        },
-      )}
+      {!p?.review &&
+        tick(
+          "Keep sampled member role combinations in encrypted local saves",
+          retain,
+          (v) => {
+            rememberOriginal(undefined);
+            keep(v);
+          },
+        )}
       <label>
         Portable file password{" "}
         <input
@@ -541,81 +563,52 @@ function App() {
           disabled={portable.length < 12}
           onClick={() =>
             run(async () => {
-              const x = await api.call("import", portable);
-              if (x) start(x);
-              else say("Import canceled.");
+              const uid = crypto.randomUUID();
+              const x = await api.call("import", portable, uid);
+              if (x) {
+                if (x.review?.kind === "return")
+                  throw Error(
+                    "Open the owner's original project and choose Open returned review.",
+                  );
+                start(x, uid);
+                password("");
+              } else say("Import canceled.");
             })
           }
         >
           Open encrypted file
         </button>
       ) : (
-        <button
-          disabled={portable.length < 12}
-          onClick={() =>
-            run(async () =>
-              say(
-                (await api.call("export", p, portable, slot, retain))
-                  ? "Encrypted backup exported."
-                  : "Export canceled.",
-              ),
-            )
-          }
-        >
-          Export encrypted backup
-        </button>
-      )}
-      {p && (
-        <details>
-          <summary>Share a sanitized plan</summary>
-          {choose("Who will review it?", profile, profiles, (x) => {
-            profileSet(x);
-            showNames(x !== "Anonymous Review");
-            showRooms(x === "Trusted Staff");
-            showCounts(x === "Trusted Staff");
-          })}
-          {tick("Include role and category names", names, showNames)}
-          {tick("Include server and room names", rooms, showRooms)}
-          {tick("Include total sampled member count", counts, showCounts)}
-          <p>
-            Review the exact contents. A distinctive layout may identify your
-            community. IDs are replaced and notes, messages and member records
-            are excluded.
-          </p>
-          <textarea
-            readOnly
-            aria-label="Share preview"
-            value={JSON.stringify(share(p, names, rooms, counts), null, 2)}
-          />
-          <button
-            disabled={portable.length < 12}
-            onClick={() =>
-              run(async () =>
-                say(
-                  (await api.call(
-                    "export",
-                    share(p, names, rooms, counts),
-                    portable,
-                    slot,
-                    false,
-                  ))
-                    ? "Review exported."
-                    : "Export canceled.",
-                ),
-              )
-            }
-          >
-            Save review
-          </button>
-        </details>
+        <Files
+          key={slot}
+          p={p}
+          slot={slot}
+          password={portable}
+          lib={lib}
+          saved={saved.startsWith("Saved")}
+          busy={busy}
+          run={run}
+          edit={edit}
+          say={say}
+          forget={() => {
+            keep(false);
+            snapshotSet(undefined);
+            showLabels({});
+            edit((x) => {
+              delete x.base.members;
+              delete x.draft.members;
+              log(x, "Removed member sample");
+            });
+          }}
+        />
       )}
       <p>
-        Use at least 12 characters. Exports contain server and role names,
-        permission IDs, notes and messages. Never include secrets.
+        Use at least 12 characters. Send the password separately. Check names
+        and free text before sharing. Never include secrets.
       </p>
     </details>
   );
-  const connection = !connected && (
+  const connection = !p?.review && !connected && (
     <section>
       <b>02 / Existing server</b>
       <h2>Check permissions</h2>
@@ -684,6 +677,14 @@ function App() {
         memory for this project view. Encrypted saves omit member samples unless
         you opt in.
       </p>
+      {deep &&
+        tick(
+          "Save a separate encrypted undo snapshot of all human member IDs and prior roles for " +
+            (p?.retention ?? 30) +
+            " days",
+          capture,
+          record,
+        )}
       {tick(
         "Stay connected after scanning (offline planning recommended)",
         live,
@@ -918,6 +919,7 @@ function App() {
                   snapshotSet(undefined);
                   showLabels({});
                   keep(false);
+                  record(false);
                   password("");
                   key("");
                   say("");
@@ -927,6 +929,22 @@ function App() {
               ← Projects
             </button>
             <h1>{s.name}</h1>
+            {p.review && (
+              <section>
+                <h2>Offline review</h2>
+                <p>
+                  Use the editors to propose changes. Open Project to write
+                  comments and save a return file. No Discord connection is
+                  needed or available.
+                </p>
+                <details>
+                  <summary>Shared findings · rules v{p.review.library}</summary>
+                  {p.review.findings.map((x, i) => (
+                    <p key={i}>{x}</p>
+                  ))}
+                </details>
+              </section>
+            )}
             <b>{p.mode}</b> · {s.coverage}
             <p>
               {s.roles.length} roles ·{" "}

@@ -6,6 +6,12 @@ Introduced the desktop development build, fictional server walkthrough, encrypte
 
 Wait for secure storage detection before displaying password controls. List older local saves by date so starting another project does not hide earlier work.
 
+## Phase 4 portable projects and recovery
+
+- Choose a shareable plan, a portable project or a full recovery backup. Preview the shared contents and customize three privacy profiles.
+- Return offline comments and suggested changes. Compare the sent plan, current draft and proposal before accepting individual or grouped edits.
+- Keep project history, configuration snapshots and separate encrypted member recovery records. Preserve expiration dates on import and allow early removal.
+
 ## Phase 3 permission audit
 
 - Explain member, role, timeout and thread access. Suggest role purposes, record assignment paths and rehearse splitting trusted powers.

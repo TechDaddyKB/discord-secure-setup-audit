@@ -60,57 +60,79 @@ export const server = z.object({
 export type Server = z.infer<typeof server>;
 export type Room = Server["rooms"][number];
 export type Rule = z.infer<typeof rule>;
-export const project = z
-  .object({
-    reports: z
-      .array(
-        z.object({
-          date: name,
-          version: z.number().int(),
-          levels: z.array(z.number().int()),
-          findings: z.array(z.string()),
-          source: name,
-        }),
-      )
-      .optional(),
-    decisions: z
-      .array(
-        z.object({
-          date: name,
-          target: name,
-          version: z.number().int(),
-          summary: z.string(),
-        }),
-      )
-      .optional(),
-    policies: z
-      .array(
-        z.object({
-          id,
-          name,
-          rules: z.array(rule),
-          roles: z.array(z.object({ id, permissions: bits })),
-          template: id.optional(),
-          inherited: z.array(rule).optional(),
-        }),
-      )
-      .optional(),
-    presets: z.array(z.object({ id, name, rules: z.array(rule) })).optional(),
-    version: z.literal(1),
-    base: server,
-    draft: server,
-    notes: z.string().max(100000),
-    mode: z.enum(["Setup", "Review", "Check Only"]),
-    membership: name,
-    migration: name,
-    fallback: name,
-    profile: name,
-    messages: z.array(z.string().max(2000)),
-    comments: z.string().max(100000),
+const fields = z.object({
+  reports: z
+    .array(
+      z.object({
+        date: name,
+        version: z.number().int(),
+        levels: z.array(z.number().int()),
+        findings: z.array(z.string()),
+        source: name,
+      }),
+    )
+    .optional(),
+  decisions: z
+    .array(
+      z.object({
+        date: name,
+        target: name,
+        version: z.number().int(),
+        summary: z.string(),
+      }),
+    )
+    .optional(),
+  policies: z
+    .array(
+      z.object({
+        id,
+        name,
+        rules: z.array(rule),
+        roles: z.array(z.object({ id, permissions: bits })),
+        template: id.optional(),
+        inherited: z.array(rule).optional(),
+      }),
+    )
+    .optional(),
+  presets: z.array(z.object({ id, name, rules: z.array(rule) })).optional(),
+  version: z.literal(1),
+  base: server,
+  draft: server,
+  notes: z.string().max(100000),
+  mode: z.enum(["Setup", "Review", "Check Only"]),
+  membership: name,
+  migration: name,
+  fallback: name,
+  profile: name,
+  messages: z.array(z.string().max(2000)),
+  comments: z.string().max(100000),
+});
+const plan = fields.omit({ reports: true, decisions: true });
+const invitation = z.object({
+  id: z.uuid(),
+  kind: z.enum(["plan", "return"]),
+  findings: z.array(z.string()),
+  library: z.number().int(),
+});
+export const sent = z.object({
+  id: z.uuid(),
+  date: name,
+  original: plan,
+  ids: z.array(z.tuple([id, id])),
+});
+export const project = fields
+  .extend({
+    review: invitation.optional(),
+    proposedPolicies: fields.shape.policies,
+    sent: z.array(sent).optional(),
+    backups: z.array(z.object({ date: name, settings: server })).optional(),
+    retention: z.number().int().min(1).max(3650).optional(),
+    history: z.array(z.object({ date: name, event: z.string() })).optional(),
   })
   .refine(
     (p) =>
       p.base.id === p.draft.id &&
+      p.backups?.some((b) => b.settings.id !== p.base.id) !== true &&
       [p.base, p.draft].every(
         (s) =>
           s.roles.some((r) => r.id === s.id) &&

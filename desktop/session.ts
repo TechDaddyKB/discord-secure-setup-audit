@@ -1,3 +1,4 @@
+import type { Assignment } from "./records";
 import bundled from "../docs/security-library.json";
 import { scope } from "../src/audits";
 import type { Library } from "../src/catalog";
@@ -159,11 +160,11 @@ export class Visits {
       this.activity();
     }
   }
-  async scan(deep: boolean) {
+  async scan(deep: boolean, previous?: Assignment[]) {
     return this.run(async () => {
       const visit = this.current!;
       const labels = new Map<string, string>();
-      const server = await visit.scan(deep, labels);
+      const server = await visit.scan(deep, labels, previous);
       this.snapshot = server;
       this.scanFinished = true;
       return {
@@ -190,6 +191,7 @@ export class Visits {
   ) {
     const visit = this.current;
     if (
+      p.review ||
       !visit ||
       !this.live ||
       !this.scanFinished ||

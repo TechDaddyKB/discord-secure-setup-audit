@@ -6,6 +6,7 @@ const allowed = new Set([
   "guide",
   "copy",
   "status",
+  "records",
   "projects",
   "save",
   "export",

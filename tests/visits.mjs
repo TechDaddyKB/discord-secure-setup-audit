@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 // This runs in a disposable packaged app profile. No Discord credentials,
 // requests, real server data, timing shortcuts or production test hooks.
-export async function visits(app, page) {
+export async function visits(app, page, backup) {
   const id = "111111111111111111";
   await app.evaluate(({ dialog }, guild) => {
     dialog.showMessageBoxSync = () => 0;
@@ -66,6 +66,13 @@ export async function visits(app, page) {
             },
           ],
         });
+      if (path.endsWith("/members"))
+        return Response.json([
+          {
+            user: { id: "555555555555555555", username: "secret-name" },
+            roles: ["666666666666666666"],
+          },
+        ]);
       if (path.endsWith("/members/bot"))
         return Response.json({ roles: ["helper"] });
       if (path === "/users/@me/channels") return Response.json({ id: "dm" });
@@ -121,6 +128,8 @@ export async function visits(app, page) {
   assert.equal((await status()).minutes, 0);
   assert.equal(await interval.inputValue(), "0");
   await interval.fill("2");
+  await page.getByLabel(/Deep audit/).check();
+  await page.getByLabel(/Save a separate encrypted undo snapshot/).check();
   await start();
   await page.getByText("Verify reaction and scan").click();
   await page.getByText(/Waiting for the owner/).waitFor();
@@ -136,6 +145,9 @@ export async function visits(app, page) {
   assert.equal((await status()).interrupted, false);
   assert.equal(await app.evaluate(() => globalThis.fake.leaves), 3);
   await page.getByRole("button", { name: "Project", exact: true }).click();
+  await page.getByText(/1 previous assignment/).waitFor();
+  await backup();
+  await page.getByLabel(/Deep audit/).uncheck();
   await app.evaluate(() => {
     globalThis.fake.removed = false;
   });
