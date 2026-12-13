@@ -173,3 +173,42 @@ test("web privacy takes precedence over a detected provider and unknown grants b
     /Onboarding grants are unknown/,
   );
 });
+test("Dyno's invitation application and managed bot IDs are distinct, even after renaming", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p);
+  const html = book(p, false);
+  assert.match(html, /Bot user ID 155149108183695360/);
+  assert.match(html, /Invitation application ID 161660517914509312/);
+  assert.doesNotMatch(book(p, true), /155149108183695360|161660517914509312/);
+  s.roles.at(-1)!.botId = "161660517914509312";
+  assert.equal(worksheet(s, h, "welcome", date).method, "Research");
+});
+test("only greeting estimates tolerate reserved everyone bit 47 and surface other writable rooms", () => {
+  const p = example(),
+    s = source(p),
+    h = choices(p),
+    everyone = s.roles[0],
+    bot = s.roles.at(-1)!;
+  h.tasks.welcome!.confirmed = true;
+  everyone.permissions = String(BigInt(everyone.permissions) | mask(47));
+  const before = structuredClone(s);
+  const result = worksheet(s, h, "welcome", date);
+  assert.equal(result.prepared, true);
+  assert.match(result.notes.join(), /reserved bit 47/);
+  assert.match(result.notes.join(), /also post.*#rules/);
+  assert.deepEqual(s, before);
+  assert.match(
+    worksheet(s, h, "gate", date).blockers.join(),
+    /Incomplete or individual/,
+  );
+  bot.permissions = String(mask(47, 14));
+  assert.equal(worksheet(s, h, "welcome", date).prepared, false);
+  bot.permissions = "16384";
+  everyone.permissions = String(mask(47, 60, 10, 11, 16));
+  assert.equal(worksheet(s, h, "welcome", date).prepared, false);
+  everyone.permissions = String(mask(47, 10, 11, 16));
+  const channel = s.rooms.find((r) => r.id === h.tasks.welcome!.room)!;
+  changeRule(channel, bot.id, mask(11), "Deny");
+  assert.equal(worksheet(s, h, "welcome", date).prepared, false);
+});

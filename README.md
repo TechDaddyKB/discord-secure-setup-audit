@@ -49,7 +49,7 @@ The tests simulate failed writes, lost responses, later staff edits, interrupted
 
 ### Bot guides
 
-[Choose bots and test entry](docs/bots.html) with the sample server. Use Bot guides to compare Discord settings, installed roles and third-party research. The app uses managed bot IDs, never a name match. Choose Installed for another trusted app and verify its capabilities yourself. Only owners control invitations and dashboards. No integration is certified.
+[Choose bots and test entry](docs/bots.html) with the sample server. Use Bot guides to compare Discord settings, installed roles and third-party research. The app uses managed bot IDs, never a name match. Choose Installed for another trusted app and verify its capabilities yourself. Only owners control invitations and dashboards. No integration is certified. Live practice confirmed Discord spam detection settings, Dyno role recognition, saved public greeting settings, a synced entrance and the missing web challenge suggestion. Discord’s role preview verified the entrance and Member visibility. Regular-user delivery remains unverified.
 
 The setup book is an unencrypted HTML file with private details. The separate checklist is generated only from selected job names and fixed tests. Print either offline. A scan or completed migration clears previous confirmations. Draft backups do not supply live evidence. The packaged suite tests both exports and a fictional visit with an existing greeter, spam blocking and an unmet web challenge. For live acceptance, use a disposable server with those conditions, repeat the comparison after a Check Only visit and have an ordinary account test entry after removal. Never use real credentials in CI.
 

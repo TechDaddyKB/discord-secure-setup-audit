@@ -5,6 +5,7 @@ import {
   catalog,
   handoff,
   jobs,
+  identity,
   keys,
   options,
   reviewed,
@@ -133,6 +134,24 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
     role = s.roles.find((r) => r.id === t.role && !r.managed && r.id !== s.id);
   const blockers: string[] = [],
     notes: string[] = [];
+  // Only this read-only greeting estimate can disregard the reserved
+  // everyone bit already preserved by the migration planner. Never mutate
+  // a snapshot, mask a bot permission or relax role assignment checks.
+  const everyone = s.roles.find((r) => r.id === s.id)!;
+  const reserved = mask(47);
+  if (j === "welcome" && BigInt(everyone.permissions) & reserved) {
+    notes.push(
+      "The saved everyone role includes reserved bit 47. Greeting checks consider documented permissions only. Verify the result as a member.",
+    );
+    s = {
+      ...s,
+      roles: s.roles.map((r) =>
+        r === everyone
+          ? { ...r, permissions: String(BigInt(r.permissions) & ~reserved) }
+          : r,
+      ),
+    };
+  }
   const native =
     j === "spam"
       ? "Discord AutoMod"
@@ -368,8 +387,7 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
         BigInt(bot.permissions) |
         BigInt(s.roles.find((r) => r.id === s.id)!.permissions);
       notes.push(
-        "Application " +
-          bot.botId +
+        (provider ? identity(provider) : "Bot user ID " + bot.botId) +
           " · " +
           roleLabel(bot) +
           " · base powers including everyone: " +
@@ -391,6 +409,20 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
         blockers.push(
           "Unclear room access. Resolve missing permissions before continuing.",
         );
+      if (j === "welcome" && room) {
+        const other = visible.filter(
+          (c) =>
+            c.type === 0 &&
+            c.id !== room.id &&
+            available(s, c, [bot.id], mask(10, 11)),
+        );
+        if (other.length)
+          notes.push(
+            "This bot can also post in " +
+              other.map((c) => path(s, c)).join(", ") +
+              ". Review inherited access before testing.",
+          );
+      }
       if (powers & mask(4, 5, 29))
         blockers.push(
           "Review unnecessary server, channel or webhook management before continuing.",
@@ -459,7 +491,7 @@ export function worksheet(s: Server, h: Handoff, j: Job, now = new Date()) {
       : undefined;
   if (!old && method === "Research" && candidate?.name === "Dyno")
     notes.push(
-      "Use dyno.gg → Add to Server only after checking the application ID. Decline Administrator for a greeting.",
+      "Check Server Settings → Integrations first. A bot with no requested powers can be installed without a managed role. Confirm the invitation application ID at dyno.gg. Decline Administrator for a greeting.",
     );
   if (
     !old &&

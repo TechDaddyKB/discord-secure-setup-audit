@@ -12,6 +12,7 @@ import {
 } from "./handoff";
 import {
   catalog,
+  identity,
   jobs,
   keys,
   reviewed,
@@ -210,7 +211,7 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                       value={t.bot ?? r.bot?.id ?? ""}
                       onChange={(e) => patch(j, { bot: e.target.value })}
                     >
-                      <option value="">Choose by application ID</option>
+                      <option value="">Choose by bot user ID</option>
                       {bots(s).map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name} · {b.botId}
@@ -334,8 +335,8 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                       patch(j, { confirmed: e.target.checked, bot: r.bot!.id })
                     }
                   />
-                  I checked this application ID, capabilities, privacy, price
-                  and effective access
+                  I checked this application and bot identity, capabilities,
+                  privacy, price and effective access
                 </label>
               )}
               <p>
@@ -419,8 +420,7 @@ export function Bots({ p, edit, connected, busy, save, copy, go }: Props) {
                 {c.cost} {c.review}
               </p>
               <p>
-                {c.id ? "Check application " + c.id : "Identity unconfirmed"} ·{" "}
-                {!stale() && c.site}
+                {identity(c)} · {!stale() && c.site}
               </p>
               <p>
                 {!stale() && c.policy

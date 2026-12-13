@@ -39,8 +39,10 @@
             Look for Discord AutoMod first. A known welcome bot already in your
             server appears as installed. If another app you trust does this,
             choose Installed and select its real role. An unfamiliar bot name
-            proves nothing. Check the application ID in Discord before
-            continuing.
+            proves nothing. Look in Server Settings → Integrations, too. Without
+            a managed role, an installed bot may be missing from the picker. The
+            bot user ID on a role can differ from the application ID in the
+            official invitation.
           </li>
         </ol>
         <img
@@ -125,7 +127,7 @@
             >
             and compare
             <a href="https://top.gg/bot/512333785338216465"
-              >application 512333785338216465</a
+              >listed bot user 512333785338216465</a
             >. The <a href="https://www.captcha.bot/premium">free plan</a> lists
             one verified role with a web check. This connects an account and a
             browser session. Read the
@@ -183,28 +185,51 @@
               >Dyno’s invitation and access guidance</a
             >,
             <a href="https://top.gg/bot/155149108183695360"
-              >application 155149108183695360</a
+              >bot user 155149108183695360</a
             >
             and <a href="https://dyno.gg/privacy">privacy policy</a>. The
             service sees arrivals and can use names. Choose text. Custom images
             require Premium.
           </p>
+          <p>
+            In a December 13, 2026 practice setup, the
+            <a href="https://dyno.gg/invite">official invitation</a> used
+            application ID <strong>161660517914509312</strong>. Discord linked
+            it to bot user <strong>155149108183695360</strong>. Compare each
+            number in the right place. Stop if either changes until you can
+            confirm it with the provider.
+          </p>
           <ol>
             <li>
-              Check View Channel, Send Messages and Embed Links for your welcome
-              category. Avoid Administrator and role management for a greeting.
+              Check that your selected server is correct. The dashboard asks for
+              your profile and server list. Review the data terms first. For our
+              greeting-only test we unchecked everything except Embed Links.
+              Selecting nothing installed the bot without a managed role.
+              Reauthorizing with Embed Links created one. Never grant
+              Administrator or Manage Roles for a greeting.
             </li>
             <li>
-              Open your server on Dyno. Choose Modules →
-              <a href="https://docs.dyno.gg/modules/welcome">Welcome</a> →
-              Settings. Choose Message. Turn off private delivery. Set Welcome
-              Channel to the room in your book.
+              Make a separate welcome category. Let everyone view it and read
+              history. Deny posting and thread creation for everyone. In
+              Advanced permissions, add the actual Dyno <strong>role</strong>.
+              Allow View Channel, Send Messages and Embed Links. Keep #welcome
+              synced. Check other categories for places Dyno can post through
+              everyone. Restrict only Dyno there if necessary.
+            </li>
+            <li>
+              Open the server on Dyno. Choose Modules →
+              <a href="https://docs.dyno.gg/modules/welcome">Welcome</a>. Choose
+              Message, leave private delivery off and set Welcome Channel to the
+              room in your book.
             </li>
             <li>
               Try “Welcome! Read #rules first. Ask staff if you need help.”
-              Substitute the real room name, save and check a newcomer sees one
-              greeting. If it repeats, disable the module until you find the
-              other sender. Leave a permanent welcome post.
+              Substitute the real room name, choose Update, enable the module
+              and reload to confirm your settings.
+              <strong>Dyno ignores bot joins.</strong> After the helper leaves,
+              test with a regular person and check for one greeting. If it
+              repeats, disable the module until you find the other sender. Leave
+              a permanent welcome post.
             </li>
           </ol>
         </details>
@@ -428,7 +453,13 @@
           After the temporary helper leaves, have a regular member test with
           direct messages off. Check the welcome, the failed path, the
           successful path and staff help. Verify staff history stays hidden.
-          Only then mark the member test. Repeat after changing or removing
+          <a
+            href="https://support.discord.com/hc/en-us/articles/360055709773-View-Server-As-Role-Permission-Guide"
+            >View Server As Role</a
+          >
+          helps compare visible rooms before and after receiving Member. It
+          cannot trigger a join or prove that a greeting arrived. Mark the
+          member test only after a real join. Repeat after changing or removing
           services.
         </p>
       </section>
