@@ -325,6 +325,10 @@ try {
   await readFrom(kit);
   await migration(app, page, interrupted);
   await stop();
+  page = await launch(join(root, "protections"));
+  await localPassword(page, password);
+  await (await import("./visits.mjs")).protections(app, page);
+  await stop();
 } finally {
   await app?.close();
   rmSync(root, { recursive: true, force: true });

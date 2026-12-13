@@ -141,6 +141,7 @@ export function reviewFile(p: Project, kind: "plan" | "return") {
   if (!p.review) throw Error("Missing review reference.");
   const clean = (s: Server) => ({
     ...s,
+    native: undefined,
     threads: undefined,
     members: undefined,
     security: [],

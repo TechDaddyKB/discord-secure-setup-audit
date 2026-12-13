@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Check Discord protections and AutoMod · Tech Daddy Digital</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <img src="tdd-head.png" alt="" width="42" /><strong
+        >Tech Daddy Digital</strong
+      ><a href="index.html">Practice guide</a>
+    </header>
+    <main>
+      <img src="secure-setup.svg" alt="" width="70" />
+      <h1>Check Discord protections and AutoMod</h1>
+      <p><b>Internal build · Practice server only</b></p>
+      <p>
+        Think of AutoMod as a helper that checks messages before people see
+        them. It can stop a message, tell staff, or temporarily stop someone
+        from speaking. It can also mistake a helpful announcement for spam.
+      </p>
+      <section>
+        <h2>Practice without a bot</h2>
+        <ol>
+          <li>
+            Choose <strong>Explore a sample audit</strong>, then
+            <strong>Protections</strong>. This example stays on your computer.
+          </li>
+          <li>
+            Choose <strong>Jump to AutoMod</strong>. Keep
+            <strong>Balanced</strong>. In Trusted staff and alert readers, trust
+            Moderator for this exercise.
+          </li>
+          <li>
+            Find <strong>Club reminders</strong>. Select Update. Try #general as
+            the alert destination. You should see a warning because regular
+            members can see the room.
+          </li>
+          <li>
+            Choose #staff-chat instead. Check who can see the alert. Discord can
+            include the message itself in an alert. Administrator bots can read
+            private rooms too.
+          </li>
+          <li>
+            Compare the current rule with the proposal. Look for the same
+            allowed role, skipped room and note explaining why a message was
+            blocked.
+          </li>
+        </ol>
+        <div class="grid">
+          <article>
+            <b>NOW · Club reminders</b>
+            <h3>Off</h3>
+            <p>Up to 9 different mentions</p>
+            <p>Skip Moderator and #announcements</p>
+          </article>
+          <article>
+            <b>PROPOSED · Same rule</b>
+            <h3>On</h3>
+            <p>Up to 5 different mentions</p>
+            <p>
+              Keep both exceptions. Block a match and alert #staff-chat. No
+              timeout.
+            </p>
+          </article>
+        </div>
+        <p>
+          Choose <strong>Try a harmless example</strong>. Try
+          <code>Thanks @alex @alex</code>, then
+          <code>Thanks @a @b @c @d @e @f</code>. The first has only one
+          different name. The second could be an innocent thank-you to six
+          helpers. Try raising the limit to six. Nothing is sent to Discord.
+        </p>
+        <p>
+          The practice box estimates simple phrases and different names. It
+          cannot reproduce Discord’s spam detection, wildcard and pattern
+          matching, exceptions or raid detection. Use invented names and
+          harmless text.
+        </p>
+      </section>
+      <section>
+        <h2>Pick a starting point</h2>
+        <div class="grid">
+          <article>
+            <h3>Relaxed</h3>
+            <p>
+              Staff get alerts first. The suggested mention limit is 10. Staff
+              may see more reports, and a message may stay visible.
+            </p>
+          </article>
+          <article>
+            <b>RECOMMENDED</b>
+            <h3>Balanced</h3>
+            <p>
+              Block clear spam and excess mentions. Alert staff about uncertain
+              words. Start with 5 mentions.
+            </p>
+          </article>
+          <article>
+            <h3>Strict</h3>
+            <p>
+              Block more matches and start with 3 mentions. Test announcements,
+              sign-ups and support questions first.
+            </p>
+          </article>
+        </div>
+        <p>
+          These numbers are suggestions from the app. You can change individual
+          actions. Switching profiles resets your proposed choices. It does not
+          save a rule to Discord or add a timeout. Review any timeout that was
+          already there. Use zero seconds to remove one. An active timeout needs
+          its own confirmation before approval.
+        </p>
+        <p>
+          Check every exemption. A person who can pick a skipped role might
+          avoid the rule. Ask staff which other bots block the same messages.
+          Pick one service for each job so two bots do not punish the same
+          mistake.
+        </p>
+        <a href="https://docs.discord.com/developers/resources/auto-moderation"
+          >Discord’s rules, actions and limits</a
+        >
+        ·
+        <a
+          href="https://support.discord.com/hc/en-us/articles/4421269296535-AutoMod-FAQ"
+          >AutoMod FAQ</a
+        >
+      </section>
+      <section>
+        <h2>Read your own results</h2>
+        <p>
+          Start with a <a href="visit.html">Check Only visit</a>. It cannot
+          apply changes. For a fresh plan, connect the saved template to a
+          practice server first. The same checks work on an existing server.
+          Only the server owner should approve a change.
+        </p>
+        <article>
+          <b>1 · Discord on desktop</b>
+          <h3>Server name ▾ → Server Settings</h3>
+          <div class="grid">
+            <article>
+              <b>Safety Setup</b>
+              <p>
+                Verification level<br />Media filter<br />Rules and raid
+                protection
+              </p>
+            </article>
+            <article>
+              <b>AutoMod</b>
+              <p>Trigger → Action → Exemptions</p>
+            </article>
+            <article>
+              <b>Integrations</b>
+              <p>Webhooks<br />Bots and Apps</p>
+            </article>
+          </div>
+          <small
+            >Illustrated example. Names and locations can vary by server. Check
+            the owner account, desktop app and Community settings if something
+            is missing.</small
+          >
+        </article>
+        <article>
+          <b>2 · In the desktop tool</b>
+          <h3>Protections → Walk me through it</h3>
+          <p>
+            Read the original setting first. Follow the numbered path for that
+            setting. Save the original value privately so you can put it back.
+          </p>
+        </article>
+        <article>
+          <b>3 · Check again</b>
+          <h3>What do the labels mean?</h3>
+          <p>
+            <strong>Verified in scan</strong> is what Discord reported. It does
+            not mean a setting is safe. <strong>Owner-confirmed</strong> records
+            a check you made yourself. <strong>Unknown</strong> means the app
+            could not tell. Last scan may be out of date.
+          </p>
+          <p>
+            Use Check again while connected, or invite the helper back for a new
+            visit. If Discord changed, review the new values and select the
+            fixes again.
+          </p>
+        </article>
+      </section>
+      <section>
+        <h2>Check one setting at a time</h2>
+        <p>
+          These are examples of where to look in Server Settings. Open each row
+          for the expected result and what to do if someone has trouble.
+        </p>
+        <details>
+          <summary>Safety Setup → Verification level</summary>
+          <p>
+            Try Medium and check how a brand-new member gets help. Raising this
+            can delay real people. If the check is too strict, review the
+            earlier level and provide a staff contact.
+          </p>
+        </details>
+        <details>
+          <summary>Safety Setup → Explicit media content filter</summary>
+          <p>
+            Choose all members. An ordinary safe upload should still work.
+            Arrange a way to appeal mistakes. Never use harmful content to test
+            a filter.
+          </p>
+        </details>
+        <details>
+          <summary>AutoMod → Existing rule → Actions</summary>
+          <p>
+            Compare the limit, block message, alerts and exemptions. Keep
+            unrelated custom settings. Check the alert destination and any
+            exceptions. If a legitimate message gets caught, review that rule
+            before changing the whole profile.
+          </p>
+        </details>
+        <details>
+          <summary>Safety Setup → Require two-factor authentication</summary>
+          <p>
+            Have moderators secure their accounts first. The owner enables the
+            requirement in Discord. Check that staff can still moderate. Use
+            recovery codes privately if locked out.
+          </p>
+        </details>
+        <details>
+          <summary>Roles → Permissions → Use External Apps</summary>
+          <p>
+            Turn off public responses for ordinary roles. Check category and
+            personal grants too. A private response can still appear. If a
+            service breaks, check the installed app’s permissions separately.
+          </p>
+        </details>
+        <details>
+          <summary>Invites → Expiration and uses</summary>
+          <p>
+            Check old links. Pause invites if you need time to review. This
+            stops legitimate joins too. Resume when ready and test a welcome
+            link. Revoked links need replacing.
+          </p>
+        </details>
+        <details>
+          <summary>Integrations → Webhooks</summary>
+          <p>
+            Check each room and the service posting there. A leaked link can let
+            someone impersonate that service. Replace it privately, update the
+            sender, then verify delivery. Never paste a webhook URL into a
+            report.
+          </p>
+        </details>
+        <details>
+          <summary>Integrations → Bots and Apps</summary>
+          <p>
+            Check the job and actual permissions of each service. Remove
+            unnecessary powers one at a time. Test ticket creation, verification
+            and alerts. Restore only a known required permission if something
+            stops working.
+          </p>
+        </details>
+        <details>
+          <summary>Safety Setup → Raid protection</summary>
+          <p>
+            Where available, route alerts to a private responder room. Verify
+            who reads the room. Review CAPTCHA and join controls yourself. The
+            mention raid switch is a different setting. An alert destination
+            alone does not prove detection works.
+          </p>
+        </details>
+        <details>
+          <summary>Safety Setup → Rules Screening</summary>
+          <p>
+            Write short rules, then check agreement as a new member. Agreeing
+            does not grant a role. If access fails, check the verification
+            service and offer manual staff help.
+          </p>
+        </details>
+        <details>
+          <summary>Onboarding → Default Channels → Questions</summary>
+          <p>
+            Preview the choices as a newcomer. Standard onboarding needs seven
+            default rooms and five open chats. Keep these in the entrance. Check
+            every role an answer grants. Never open a staff room to satisfy the
+            count. Review advanced questions manually.
+          </p>
+        </details>
+        <p>
+          <a
+            href="https://support.discord.com/hc/en-us/articles/10989121220631-How-to-Protect-Your-Server-from-Raids-101"
+            >Discord’s raid guide</a
+          >
+          ·
+          <a href="https://docs.discord.com/developers/resources/guild"
+            >Server controls and onboarding</a
+          >
+          ·
+          <a href="https://docs.discord.com/developers/topics/permissions"
+            >Permissions</a
+          >
+        </p>
+      </section>
+      <section>
+        <h2>Apply a reviewed fix</h2>
+        <ol>
+          <li>
+            Start a <a href="migration.html">migration visit</a> with a deep
+            scan. Check Only and shared plans cannot approve fixes.
+          </li>
+          <li>
+            Choose the specific settings or rules to change. If the rule list is
+            unknown, check in Discord first. The app offers a new rule only when
+            it can verify that the matching kind is missing.
+          </li>
+          <li>
+            For alerts, use a synced private text room. Explicitly confirm every
+            staff and administrator role that can see it. If you cannot trust
+            every reader, stop. You can still use a block without an alert.
+          </li>
+          <li>
+            Choose <strong>Fix it for me</strong> and then
+            <strong>Preview security fixes</strong> in Migrate. Role or category
+            edits use the separate layout preview. Check the actual room names,
+            before and after values and warnings.
+          </li>
+          <li>
+            Match the plan and number in the private Discord message. Approve
+            only if everything matches. The app saves a separate encrypted
+            backup and checks Discord after each change.
+          </li>
+          <li>
+            Read the final audit. Return to Protections and choose
+            <strong>Check again</strong>. If something changed, stop and review
+            the differences. Use Run history to preview undo. New rules stay for
+            manual review. Disable one in Discord if it is causing trouble.
+          </li>
+          <li>
+            Choose <strong>End visit &amp; remove bot</strong>. Check the helper
+            is gone from Members and your regular services still work.
+          </li>
+        </ol>
+        <p>
+          Invite codes and webhook credentials are discarded. Private rule text
+          can be in your encrypted project and backups. Keep them private.
+          Shared review files omit the security inventory.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

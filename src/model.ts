@@ -1,3 +1,4 @@
+import { protection, preferences } from "./protection-schema";
 import { design } from "./design";
 import { list } from "./catalog";
 import { access } from "./permissions";
@@ -31,6 +32,7 @@ const room = z.object({
   policy: z.enum(["ordinary", "entry", "bot"]).default("ordinary"),
 });
 export const server = z.object({
+  native: protection.optional(),
   id,
   name,
   roles: z.array(role),
@@ -142,6 +144,7 @@ const layout = z.object({
 export const project = fields
   .extend({
     layout: layout.optional(),
+    defense: preferences.optional(),
     setup: design.optional(),
     review: invitation.optional(),
     proposedPolicies: fields.shape.policies,

@@ -1,3 +1,4 @@
+import type { Fix } from "../src/protection-schema";
 import { createHash, randomUUID } from "node:crypto";
 import {
   access,
@@ -50,6 +51,7 @@ export const signature = (s: Server) =>
     s.advanced,
     sorted(s.defaults),
     sorted(s.threads ?? []),
+    s.native,
     sorted(
       (s.members ?? []).map((m) => [
         m.ref,
@@ -68,6 +70,7 @@ export type Step = {
   status: "Pending" | "Unverified" | "Verified" | "Failed" | "Conflict";
   rooms?: Room[];
   roles?: Role[];
+  fix?: Fix;
   member?: { ref: string; role: string; add: boolean };
   create?: boolean;
   permanent?: boolean;
@@ -127,7 +130,12 @@ export function blank(
     !live.members ||
     !live.threads ||
     !live.members.some((m) => m.owner) ||
-    live.roles.some((r) => BigInt(r.permissions) & ~known) ||
+    // Some older @everyone roles carry reserved bit 47. Keep it opaque and
+    // pinned in the signature. Role edits still reject unknown bits in audits.
+    live.roles.some(
+      (r) =>
+        BigInt(r.permissions) & ~(known | (r.id === live.id ? 1n << 47n : 0n)),
+    ) ||
     !role(live, live.id) ||
     BigInt(role(live, live.id)!.permissions) & admin
   )
@@ -181,6 +189,23 @@ export function logView(run: Run): LogView {
   };
 }
 export function simulate(s: Server, op: Step) {
+  const f = op.fix;
+  if (f) {
+    if (!s.native) throw Error("Missing security settings.");
+    if (f.kind === "access") {
+      s.native.features = [...f.after.features];
+      s.native.raidDisabled = f.after.features.includes("RAID_ALERTS_DISABLED");
+      s.native.raidAlerts = f.after.room;
+    } else if (f.kind === "rule") {
+      const rows = s.native.rules!;
+      const i = rows.findIndex((x) => x.id === f.after.id);
+      if (i === -1) rows.push(structuredClone(f.after));
+      else rows[i] = structuredClone(f.after);
+      rows.sort((a, b) => a.id.localeCompare(b.id));
+    } else if (f.kind === "onboarding") s.onboarding = f.after;
+    else s.native[f.kind] = f.after;
+    return;
+  }
   for (const c of op.rooms ?? []) {
     const old = room(s, c.id);
     if (old) Object.assign(old, structuredClone(c));
@@ -204,6 +229,7 @@ export function simulate(s: Server, op: Step) {
 export function remap(run: Run, from: string, to: string) {
   if (
     !/^\d{16,21}$/.test(to) ||
+    run.original.native?.rules?.some((r) => r.id === to) ||
     room(run.original, to) ||
     role(run.original, to) ||
     Object.values(run.aliases).includes(to)
@@ -218,9 +244,12 @@ export function remap(run: Run, from: string, to: string) {
       for (const row of c.permission_overwrites) row.id = replace(row.id);
     }
   }
+  for (const r of run.target.native?.rules ?? []) r.id = replace(r.id);
+  run.target.native?.rules?.sort((a, b) => a.id.localeCompare(b.id));
   mapRooms(run.target.rooms);
   for (const r of run.target.roles) r.id = replace(r.id);
   for (const x of run.steps) {
+    if (x.fix?.kind === "rule") x.fix.after.id = replace(x.fix.after.id);
     mapRooms(x.rooms ?? []);
     mapRooms(x.beforeRooms ?? []);
     for (const r of [...(x.roles ?? []), ...(x.beforeRoles ?? [])])
@@ -835,6 +864,7 @@ export function validate(run: Run, live: Server) {
   for (const op of run.steps) {
     const before = structuredClone(s);
     simulate(s, op);
+    if (op.fix) continue;
     const check = op.roles || op.member ? s.rooms : op.rooms!;
     for (const c of check) {
       const original = room(live, c.id),
@@ -860,6 +890,20 @@ export function validate(run: Run, live: Server) {
           end = permissions(final, target);
         if (now & history && !(was & history) && !(end & history))
           throw Error("Temporary history exposure in " + c.name);
+        if (
+          now & ~was & (view | history) &&
+          (live.native?.raidAlerts === c.id ||
+            live.native?.rules?.some((r) =>
+              r.actions.some(
+                (a) => a.type === 2 && a.metadata.channel_id === c.id,
+              ),
+            ))
+        )
+          throw Error(
+            "Keep alert history private in " +
+              c.name +
+              ". Move alerts to a new private room before widening access.",
+          );
         if (now & ~(was | end))
           throw Error(
             "Unexpected temporary access in " +
@@ -946,6 +990,21 @@ export function validate(run: Run, live: Server) {
 export function commitResult(p: Project, run: Run) {
   if (p.base.id !== run.original.id || run.state !== "Complete")
     throw Error("Check the server before updating the project.");
+  if (run.steps.some((x) => x.fix)) {
+    for (const s of [p.base, p.draft]) {
+      s.native = structuredClone(run.target.native);
+      s.security = run.target.security;
+      if (run.steps.some((x) => x.fix?.kind === "onboarding"))
+        s.onboarding = run.target.onboarding;
+    }
+    if (p.defense) {
+      p.defense.selected = [];
+      p.defense.tuning = p.defense.tuning.map((t) => ({
+        ...t,
+        id: run.aliases[t.id] ?? t.id,
+      }));
+    }
+  }
   const map = (id: string) =>
     Object.hasOwn(run.aliases, id) ? run.aliases[id] : id;
   for (const r of p.draft.roles) r.id = map(r.id);

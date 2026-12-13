@@ -1,3 +1,5 @@
+import { inventory } from "./inventory";
+import { writeFix } from "./protections";
 import type { Step } from "./plan";
 import type { Assignment } from "./records";
 import { randomInt, createHash } from "node:crypto";
@@ -333,14 +335,20 @@ export class Visit {
       } catch {
         security.push("Onboarding status unknown. Check in Discord.");
       }
-    try {
-      const rules = await this.api(prefix + "/auto-moderation/rules");
+    const native = await inventory(
+      this.api,
+      g,
+      ob,
+      !security.includes("Onboarding status unknown. Check in Discord."),
+    );
+    if (native.rules) {
+      const rules = native.rules;
       security.push(
         "AutoMod · " +
           rules.filter((r: any) => r.enabled).length +
           " active rules. Check exemptions, blocked words and alert destinations.",
       );
-    } catch {
+    } else {
       security.push("AutoMod could not be checked.");
     }
     // Match personal overwrites without storing raw Discord member IDs.
@@ -422,6 +430,7 @@ export class Visit {
         "Execution needs a complete deep scan, active threads and top bot placement.",
       );
     return server.parse({
+      native,
       id: g.id,
       name: g.name,
       // This role is recreated with a different ID on every visit.
@@ -458,6 +467,7 @@ export class Visit {
         throw Error("Unresolved Discord identifier.");
       return id;
     };
+    if (op.fix) return writeFix(this.api, prefix, op.fix, reason);
     if (op.member) {
       const m = people.find(
         (row) =>
